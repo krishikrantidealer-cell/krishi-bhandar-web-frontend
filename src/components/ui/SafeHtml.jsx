@@ -1,0 +1,57 @@
+import { createElement, Fragment } from 'react'
+
+const allowedTags = new Set([
+  'a', 'b', 'blockquote', 'br', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'hr',
+  'i', 'li', 'ol', 'p', 's', 'span', 'strong', 'table', 'tbody', 'td', 'th',
+  'thead', 'tr', 'u', 'ul',
+])
+const blockedTags = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template', 'noscript'])
+const tableStructuralTags = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr'])
+
+function renderNode(node, key, parentTag = '') {
+  if (node.nodeType === Node.TEXT_NODE) {
+    // In HTML, whitespace text nodes cannot be a direct child of table, thead, tbody, tfoot, or tr
+    if (tableStructuralTags.has(parentTag) && !node.nodeValue.trim()) {
+      return null
+    }
+    return node.nodeValue
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return null
+
+  const tag = node.tagName.toLowerCase()
+  if (blockedTags.has(tag)) return null
+
+  const children = Array.from(node.childNodes)
+    .map((child, index) => renderNode(child, `${key}-${index}`, tag))
+    .filter((child) => child !== null && child !== undefined && child !== '')
+
+  if (!allowedTags.has(tag)) return createElement(Fragment, { key }, ...children)
+
+  const props = { key }
+  if (tag === 'a') {
+    const href = node.getAttribute('href') || ''
+    if (/^https?:\/\//i.test(href)) {
+      props.href = href
+      props.target = '_blank'
+      props.rel = 'noopener noreferrer'
+    }
+  } else if (tag === 'th' || tag === 'td') {
+    const colSpan = node.getAttribute('colspan')
+    const rowSpan = node.getAttribute('rowspan')
+    if (colSpan) props.colSpan = Number(colSpan) || 1
+    if (rowSpan) props.rowSpan = Number(rowSpan) || 1
+  }
+  return createElement(tag, props, ...children)
+}
+
+export default function SafeHtml({ html = '', className = '' }) {
+  if (typeof DOMParser === 'undefined') {
+    return <div className={className}>{String(html).replace(/<[^>]*>/g, ' ')}</div>
+  }
+
+  const parsed = new DOMParser().parseFromString(String(html), 'text/html')
+  const content = Array.from(parsed.body.childNodes)
+    .map((node, index) => renderNode(node, `html-${index}`))
+    .filter((node) => node !== null && node !== undefined && node !== '')
+  return <div className={className}>{content}</div>
+}

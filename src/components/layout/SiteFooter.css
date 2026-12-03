@@ -1,0 +1,656 @@
+/* ==========================================================================
+   KRISHI BHANDAR - CLASSIC CLEAN E-COMMERCE FOOTER
+   ========================================================================== */
+
+.site-footer {
+  background-color: var(--color-brand-forest, #1b3e2b);
+  color: #c8d2c5;
+  font-family: var(--font-sans, "Manrope", sans-serif);
+  padding: 44px 0 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin-top: 0;
+}
+
+.footer-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+@media (min-width: 768px) {
+  .footer-container {
+    padding: 0 32px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   ROW 1: MAIN 4-COLUMN FOOTER
+   -------------------------------------------------------------------------- */
+.footer-main-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  .footer-main-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 36px 32px;
+    padding-bottom: 38px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .footer-main-row {
+    grid-template-columns: 1.4fr 1fr 1.15fr 1.1fr;
+    gap: 40px;
+  }
+}
+
+/* Column Base */
+.footer-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.footer-col-heading {
+  font-size: 13.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-brand-gold, #e2b969);
+  margin: 0 0 16px 0;
+}
+
+/* Column 1: Brand (Always visible on mobile & desktop) */
+.footer-col-brand {
+  align-items: flex-start;
+  padding-bottom: 24px;
+}
+
+@media (min-width: 768px) {
+  .footer-col-brand {
+    padding-bottom: 0;
+  }
+}
+
+/* Exact original full-color logo on white background pill */
+.footer-brand-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  background: #ffffff;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.footer-brand-logo {
+  width: 130px;
+  height: auto;
+  max-height: 48px;
+  object-fit: contain;
+  display: block;
+}
+
+.footer-brand-desc {
+  margin: 16px 0 12px 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #c0ccbd;
+  max-width: 310px;
+}
+
+.footer-brand-initiative {
+  margin: 0 0 18px 0;
+  font-size: 12.5px;
+  color: #9bb098;
+}
+
+.footer-brand-initiative strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.footer-social-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.footer-social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-decoration: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.footer-social-link:hover {
+  transform: translateY(-2px);
+  opacity: 0.9;
+}
+
+.footer-social-link:focus-visible {
+  outline: 2px solid var(--color-brand-gold, #e2b969);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.footer-social-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+.footer-social-icon-youtube {
+  width: 28px;
+  height: 20px;
+}
+
+/* --------------------------------------------------------------------------
+   COLUMNS 2, 3, 4: ACCORDION BUTTONS & PANELS
+   -------------------------------------------------------------------------- */
+.footer-col-accordion {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@media (min-width: 768px) {
+  .footer-col-accordion {
+    border-top: none;
+  }
+}
+
+/* Default / Desktop: accordion triggers hidden */
+.footer-accordion-btn {
+  display: none;
+}
+
+.footer-discovery-subtitle-mobile {
+  display: none;
+}
+
+/* Column 2: Explore Links */
+.footer-links-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-links-list a {
+  font-size: 13.5px;
+  color: #c0ccbd;
+  text-decoration: none;
+  transition: color 0.15s ease;
+  line-height: 1.4;
+}
+
+.footer-links-list a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-links-list a:focus-visible {
+  outline: 2px solid var(--color-brand-gold, #e2b969);
+  outline-offset: 2px;
+}
+
+/* Column 3: Help & Support */
+.footer-contact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-contact-list li {
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.footer-contact-label {
+  color: #9bb098;
+  font-size: 12.5px;
+}
+
+.footer-contact-link {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-contact-link:hover {
+  color: var(--color-brand-gold, #e2b969);
+  text-decoration: underline;
+}
+
+.footer-nav-link {
+  color: #c0ccbd;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-nav-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+/* Column 4: Head Office */
+.footer-address {
+  font-style: normal;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #c0ccbd;
+  margin: 0 0 8px 0;
+}
+
+.footer-maps-row {
+  margin-bottom: 12px;
+}
+
+.footer-maps-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-brand-gold, #e2b969);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-maps-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-hours {
+  font-size: 12px;
+  color: #9bb098;
+  margin: 0 0 16px 0;
+}
+
+.footer-payments-block {
+  margin-top: auto;
+}
+
+.footer-payments-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #9bb098;
+  margin-bottom: 8px;
+}
+
+
+.footer-payment-badges {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.payment-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 24px;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+  cursor: default;
+}
+
+.payment-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+}
+
+.payment-card svg {
+  display: block;
+  width: 38px;
+  height: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   ROW 2: POPULAR PRODUCT DISCOVERY (6 LOGICAL GROUPS)
+   -------------------------------------------------------------------------- */
+.footer-discovery-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0 0 16px 0;
+}
+
+@media (min-width: 768px) {
+  .footer-discovery-row {
+    padding: 30px 0 34px 0;
+  }
+}
+
+.footer-discovery-header {
+  margin-bottom: 20px;
+}
+
+.footer-discovery-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 4px 0;
+}
+
+.footer-discovery-subtitle {
+  font-size: 13px;
+  color: #9bb098;
+  margin: 0;
+}
+
+.footer-discovery-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media (min-width: 440px) {
+  .footer-discovery-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px 16px;
+  }
+}
+
+@media (min-width: 720px) {
+  .footer-discovery-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px 20px;
+  }
+}
+
+@media (min-width: 1040px) {
+  .footer-discovery-grid {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 20px;
+  }
+}
+
+.footer-discovery-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.footer-discovery-col-heading {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-brand-gold, #e2b969);
+  margin: 0 0 10px 0;
+}
+
+.footer-discovery-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.footer-discovery-heading-link {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-discovery-heading-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-discovery-link {
+  font-size: 12.5px;
+  color: #b8c6b4;
+  text-decoration: none;
+  line-height: 1.4;
+  transition: color 0.15s ease;
+}
+
+.footer-discovery-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-discovery-link:focus-visible,
+.footer-discovery-heading-link:focus-visible {
+  outline: 2px solid var(--color-brand-gold, #e2b969);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   ROW 3: COPYRIGHT AND LEGAL LINKS
+   -------------------------------------------------------------------------- */
+.footer-bottom-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 12px;
+  color: #8e9f8b;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .footer-bottom-row {
+    flex-direction: row;
+    text-align: left;
+    gap: 20px;
+  }
+}
+
+.footer-copyright {
+  margin: 0;
+  color: #9bb098;
+}
+
+.footer-tagline {
+  margin: 0;
+  color: #b8c6b4;
+  font-weight: 500;
+}
+
+.footer-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 18px;
+}
+
+.footer-legal-links a {
+  color: #8e9f8b;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-legal-links a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-legal-links a:focus-visible {
+  outline: 2px solid var(--color-brand-gold, #e2b969);
+  outline-offset: 2px;
+}
+
+.footer-back-to-top-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b8c6b4;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.footer-back-to-top-btn:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-back-to-top-btn:focus-visible {
+  outline: 2px solid var(--color-brand-gold, #e2b969);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   MOBILE-ONLY ACCORDION BEHAVIOR (< 768px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  /* Hide desktop static headings */
+  .footer-col-accordion .footer-col-heading,
+  .footer-discovery-header {
+    display: none;
+  }
+
+  /* Full-width touch-friendly accordion trigger buttons */
+  .footer-accordion-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    padding: 14px 0;
+    background: transparent;
+    border: none;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-brand-gold, #e2b969);
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .footer-accordion-btn:focus-visible {
+    outline: 2px solid var(--color-brand-gold, #e2b969);
+    outline-offset: 2px;
+  }
+
+  .footer-accordion-btn-discovery {
+    padding: 16px 0;
+  }
+
+  /* Smooth chevron rotation */
+  .footer-accordion-chevron {
+    color: var(--color-brand-gold, #e2b969);
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s ease;
+    flex-shrink: 0;
+    margin-left: 12px;
+  }
+
+  .footer-accordion-btn[aria-expanded="true"] .footer-accordion-chevron {
+    transform: rotate(180deg);
+    color: #ffffff;
+  }
+
+  /* Collapsible panels (hidden by default) */
+  .footer-accordion-panel {
+    display: none;
+    padding-bottom: 20px;
+  }
+
+  .footer-accordion-panel.is-open {
+    display: block;
+    animation: footerPanelFade 0.2s ease;
+  }
+
+  @keyframes footerPanelFade {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .footer-discovery-subtitle-mobile {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #9bb098;
+    margin: 0 0 16px 0;
+  }
+
+  .footer-discovery-panel {
+    padding-bottom: 16px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   DESKTOP & TABLET SAFEGUARD (>= 768px)
+   Guarantees accordion is completely inactive, headings are static,
+   chevrons are hidden, and all panels are permanently visible.
+   -------------------------------------------------------------------------- */
+@media (min-width: 768px) {
+  .footer-accordion-btn {
+    display: none !important;
+  }
+
+  .footer-col-heading,
+  .footer-discovery-header {
+    display: block !important;
+  }
+
+  .footer-accordion-panel {
+    display: block !important;
+    padding-bottom: 0 !important;
+    animation: none !important;
+  }
+
+  .footer-discovery-subtitle-mobile {
+    display: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   SMALL MOBILE VIEWPORTS (< 480px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 480px) {
+  .site-footer {
+    padding: 36px 0 20px;
+  }
+
+  .footer-container {
+    padding: 0 18px;
+  }
+
+  .footer-brand-logo {
+    width: 120px;
+    height: auto;
+  }
+
+  .footer-legal-links {
+    gap: 10px 14px;
+  }
+}

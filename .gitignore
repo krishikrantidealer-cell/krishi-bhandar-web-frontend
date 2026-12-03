@@ -1,0 +1,42 @@
+# v0 sandbox internal files
+__v0_runtime_loader.js
+__v0_devtools.tsx
+__v0_jsx-dev-runtime.ts
+.snowflake/
+.v0-trash/
+.vercel/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Common ignores
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Build output
+dist/
+dist-ssr/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local pnpm store cache
+.pnpm-store/
+
+# Project uses pnpm (vercel.json runs pnpm build)
+package-lock.json
+
+# Internal planning / QA notes
+API_FRONTEND_QA_FIX_LIST.md
+CUSTOMER_FLOW_DEVELOPMENT_PLAN.md
+SHOPIFY_STOREFRONT_GAP_ANALYSIS.md

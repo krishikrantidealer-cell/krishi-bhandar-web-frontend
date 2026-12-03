@@ -1,0 +1,317 @@
+/* ProductCard Component Styles */
+.product-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 1. Only product visual (image) and product title navigate to individual product */
+a.product-visual {
+  display: block;
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+}
+
+.product-title-link {
+  color: inherit;
+  text-decoration: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  transition: color 0.18s ease;
+}
+
+.product-title-link:hover {
+  color: var(--primary, #166534);
+}
+
+/* 2. Standardized size select dropdown & uniform card height alignment */
+.product-card.has-open-dropdown {
+  overflow: visible !important;
+  z-index: 35 !important;
+}
+
+.custom-size-select-wrapper {
+  position: relative;
+  width: 100%;
+  margin-top: 6px;
+  user-select: none;
+}
+
+.size-select-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  min-height: 38px;
+  max-height: 38px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid #d1d5db;
+  border-radius: var(--radius-card, 14px);
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  text-align: left;
+}
+
+.size-select-trigger:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.size-select-trigger.is-open {
+  border-color: var(--color-brand-forest, #1d422f);
+  box-shadow: 0 0 0 2px rgba(29, 66, 47, 0.14);
+}
+
+.size-select-trigger .size-select-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  color: #1f2937;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.size-select-trigger .size-select-chevron {
+  flex-shrink: 0;
+  color: #4b5563;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.16s ease;
+}
+
+.size-select-trigger .size-select-chevron.rotate-180 {
+  transform: rotate(180deg);
+  color: var(--color-brand-forest, #1d422f);
+}
+
+/* Custom Dropdown Menu List */
+.size-select-menu {
+  box-sizing: border-box;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 100%;
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.16), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  z-index: 99999;
+  animation: dropdownFadeIn 0.14s ease-out;
+}
+
+.size-select-menu-portal {
+  position: fixed !important;
+  left: auto;
+  right: auto;
+  min-width: 0;
+}
+
+.size-select-menu.is-upward {
+  box-shadow: 0 -10px 25px -5px rgba(0, 0, 0, 0.16), 0 -8px 10px -6px rgba(0, 0, 0, 0.1);
+  animation: dropdownFadeInUp 0.14s ease-out;
+}
+
+@keyframes dropdownFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dropdownFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.size-select-menu::-webkit-scrollbar {
+  width: 5px;
+}
+
+.size-select-menu::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 10px;
+}
+
+.size-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1f2937;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+  outline: none;
+}
+
+.size-select-option:hover,
+.size-select-option:focus-visible {
+  background-color: #f0fdf4;
+  color: #166534;
+}
+
+.size-select-option.is-selected {
+  background-color: var(--color-brand-forest, #1d422f) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+.size-select-option.is-selected:hover,
+.size-select-option.is-selected:focus-visible {
+  background-color: var(--color-brand-forest-hover, #28543b) !important;
+  color: #ffffff !important;
+}
+
+.size-select-option .option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.size-select-option .option-check {
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+/* Fallback for legacy size-select-label */
+.product-card .product-content .size-select-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 38px;
+  min-height: 38px;
+  max-height: 38px;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 0 10px;
+  border: 1px solid #d1d5db;
+  border-radius: var(--radius-card, 14px);
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.product-card .product-content .size-select-label:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* Select element spans full label box so clicking anywhere triggers dropdown */
+.product-card .product-content .size-select-label select {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  opacity: 0 !important;
+  cursor: pointer;
+  z-index: 5;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 13px !important;
+}
+
+.product-card .product-content .size-select-label select option {
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: #1f2937 !important;
+  background: #ffffff !important;
+  padding: 6px 10px !important;
+}
+
+.product-card .product-content .size-select-label select option:checked {
+  color: #ffffff !important;
+  background-color: var(--color-brand-forest, #1d422f) !important;
+  background: var(--color-brand-forest, #1d422f) linear-gradient(0deg, var(--color-brand-forest, #1d422f) 0%, var(--color-brand-forest, #1d422f) 100%) !important;
+}
+
+/* Truncate long option text with ellipsis to prevent height misalignment */
+.product-card .product-content .size-select-text,
+.product-card .product-content .size-select-label > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  color: #1f2937;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.product-card .product-content .size-select-chevron,
+.product-card .product-content .size-select-label > svg {
+  position: static;
+  flex-shrink: 0;
+  color: #4b5563;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .product-card .product-content .size-select-label {
+    height: 35px;
+    min-height: 35px;
+    max-height: 35px;
+    padding: 0 8px;
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  .product-card .product-content .size-select-text,
+  .product-card .product-content .size-select-label > span {
+    font-size: 12px !important;
+  }
+}
+
+/* Brand styling on product card */
+.product-card .product-brand,
+.product-content .product-brand {
+  color: #bd7b1d !important;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
