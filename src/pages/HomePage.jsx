@@ -2,9 +2,12 @@ import { Fragment, useEffect, useState } from 'react'
 import { storefrontApi } from '../lib/storefrontApi'
 import ExclusiveSection from '../features/home/components/ExclusiveSection'
 import CollectionsSection from '../features/home/components/CollectionsSection'
+import HorizontalTrustBanner from '../features/home/components/HorizontalTrustBanner'
+import HorizontalStatsBanner from '../features/home/components/HorizontalStatsBanner'
+import BottomPromoBanner from '../features/home/components/BottomPromoBanner'
+import HomeFooterBanner from '../features/home/components/HomeFooterBanner'
 import CategorySection from '../features/home/components/CategorySection'
 import HeroSection from '../features/home/components/HeroSection'
-import StoreBenefits from '../features/home/components/StoreBenefits'
 import ProductShowcase from '../features/products/components/ProductShowcase'
 import ProductCarouselSection from '../features/products/components/ProductCarouselSection'
 import BlogSection from '../features/blog/components/BlogSection'
@@ -12,12 +15,36 @@ import { useNavigate } from 'react-router-dom'
 
 const featuredCategorySlugs = ['insecticides', 'fungicides', 'herbicides', 'fertilizers', 'pgrs']
 
+const categoryDescriptionFallbacks = {
+  herbicides: 'Herbicides & Weed Control Products',
+}
+
 export default function HomePage({
-  products = [], categories = [], collections = [], banners = [], exclusiveBanners = [], blogPosts = [], blogError = '', blogsLoading = false, filteredProducts = [],
+  products = [], categories = [], collections = [], banners = [], exclusiveBanners = [], promotionalBanners = [], homeFooterBanners = [], blogPosts = [], blogError = '', blogsLoading = false, filteredProducts = [],
   catalogLoading = false, catalogError = '', catalogMetadataLoading = false, catalogMetadataError = '', activeCategory, setActiveCategory, scrollTo,
   setSearchInput, setQuery, addToCart, wishlist, onToggleWishlist, onOpenCategory, onOpenBanner,
 }) {
   const navigate = useNavigate()
+  const [sections, setSections] = useState(null)
+  useEffect(() => {
+    let request
+    const load = () => {
+      request?.abort()
+      const controller = new AbortController()
+      request = controller
+      storefrontApi.getHomeSections(controller.signal)
+        .then(result => {
+          if (!controller.signal.aborted && Array.isArray(result?.data?.sections)) setSections(result.data.sections)
+        })
+        .catch(() => {})
+    }
+    load()
+    window.addEventListener('focus', load)
+    return () => {
+      request?.abort()
+      window.removeEventListener('focus', load)
+    }
+  }, [])
   const [featuredProducts, setFeaturedProducts] = useState([])
   useEffect(() => {
     let active = true
@@ -40,19 +67,30 @@ export default function HomePage({
   const bogoIds = new Set(bogoCollection ? [bogoCollection.id, ...bogoCollection.subCollections.map((item) => item.id)] : [])
   const bogoProducts = products.filter((product) => product.assignedCollections?.some((id) => bogoIds.has(String(id))))
 
+  const productsById = new Map(products.map(product => [String(product.apiId), product]))
+  const bestSellersSection = Array.isArray(sections)
+    ? sections.find((section) => section.key === 'best-sellers' || /best\s*sellers?/i.test(String(section.title || '')))
+    : null
+  const bestSellersProducts = bestSellersSection?.enabled && Array.isArray(bestSellersSection.productIds) && bestSellersSection.productIds.length > 0
+    ? bestSellersSection.productIds.map(id => productsById.get(id)).filter(Boolean)
+    : filteredProducts
+  const otherManualSections = Array.isArray(sections)
+    ? sections.filter((section) => section !== bestSellersSection && section.enabled && (!section.source || section.source === 'manual'))
+    : []
+
   return (
     <main id="home">
       <HeroSection scrollTo={scrollTo} banners={banners} onOpenBanner={onOpenBanner} />
       {(catalogLoading || catalogError) && <div className="section-shell py-4" role={catalogError ? 'alert' : 'status'}>
         <p className={catalogError ? 'rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900' : 'text-sm text-[var(--color-brand-muted)]'}>{catalogError || 'Loading products…'}</p>
       </div>}
-      <StoreBenefits />
       {catalogMetadataError && <div className="section-shell py-3" role="status"><p className="text-sm text-amber-800">{catalogMetadataError}</p></div>}
       {catalogMetadataLoading && <div className="section-shell py-3" role="status"><p className="text-sm text-[var(--color-brand-muted)]">Loading categories…</p></div>}
       {!catalogMetadataLoading && <CategorySection categories={categories} onSelectCategory={onOpenCategory} />}
+      <div id="shop" />
       {!catalogLoading && !catalogError && !catalogMetadataLoading && <ProductShowcase
         categories={categories}
-        filteredProducts={filteredProducts}
+        filteredProducts={bestSellersProducts}
         activeCategory={activeCategory}
         onCategoryChange={setActiveCategory}
         onViewAll={() => navigate('/collections/best-sellers')}
@@ -61,21 +99,34 @@ export default function HomePage({
         wishlist={wishlist}
         onToggleWishlist={onToggleWishlist}
       />}
-      <CollectionsSection />
-      <ProductCarouselSection
+      <CollectionsSection collections={collections} />
+      <HorizontalTrustBanner />
+      {sections !== null && otherManualSections.map(section => (
+        <ProductCarouselSection
+          key={section.key}
+          id={`home-section-${section.key}`}
+          title={section.title}
+          products={section.productIds.map(id => productsById.get(id)).filter(Boolean)}
+          wishlist={wishlist}
+          onToggleWishlist={onToggleWishlist}
+          onAddToCart={addToCart}
+          showAll
+        />
+      ))}
+      {sections === null && <ProductCarouselSection
         id="featured-products"
         title="Featured Products"
         products={featuredProducts}
         wishlist={wishlist}
         onToggleWishlist={onToggleWishlist}
         onAddToCart={addToCart}
-      />
+      />}
       {categorySections.map(({ category, products: categoryProducts }) => (
         <Fragment key={category.id}>
         <ProductCarouselSection
           id={category.slug === 'pgrs' ? 'growth-promoters' : category.slug}
           title={category.name}
-          description={category.description}
+          description={category.description || categoryDescriptionFallbacks[category.slug] || ''}
           products={categoryProducts}
           viewAllLink={`/categories/${encodeURIComponent(category.slug)}`}
           wishlist={wishlist}
@@ -86,7 +137,7 @@ export default function HomePage({
         </Fragment>
       ))}
       {!categorySections.some(({ category }) => category.slug === 'fungicides') && <ExclusiveSection banners={exclusiveBanners} />}
-      {bogoCollection && <ProductCarouselSection
+      {sections === null && bogoCollection && <ProductCarouselSection
         id="bogo"
         title={bogoCollection.name}
         description={bogoCollection.description}
@@ -102,6 +153,9 @@ export default function HomePage({
         loading={blogsLoading}
         onVisitBlog={() => navigate('/blogs')}
       />
+      <BottomPromoBanner banners={promotionalBanners} onOpenBanner={onOpenBanner} />
+      <HorizontalStatsBanner />
+      <HomeFooterBanner banners={homeFooterBanners} onOpenBanner={onOpenBanner} />
     </main>
   )
 }

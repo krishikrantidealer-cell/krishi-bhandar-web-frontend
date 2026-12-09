@@ -74,6 +74,20 @@ export function extractProductImages(product) {
   return list.length ? list : ['/placeholder.svg']
 }
 
+export function extractProductImageVariants(product) {
+  const entries = Array.isArray(product?.productImages) ? product.productImages
+    : Array.isArray(product?.images) ? product.images : []
+  return entries.flatMap((entry, index) => {
+    const low = entry?.lowObjectName || entry?.low
+    const mid = entry?.midObjectName || entry?.medium
+    const original = entry?.originalObjectName || entry?.original || entry?.url || entry?.src
+      || (typeof entry === 'string' ? entry.trim() : '')
+    return low || mid || original
+      ? [{ id: entry?._id || String(index), low, mid, original, widths: entry?.imageWidths, alt: entry?.altText }]
+      : []
+  })
+}
+
 export function decodeHtmlEntities(value) {
   const text = String(value ?? '')
   if (!text.includes('&')) return text
@@ -265,9 +279,9 @@ export function normalizeProduct(product) {
     Array.isArray(product.categories) ? product.categories[0] : undefined,
   )
   const category = decodeHtmlEntities(String(typeof categoryValue === 'object'
-    ? firstValue(categoryValue?.name, categoryValue?.title, 'Farm supplies')
-    : firstValue(categoryValue, 'Farm supplies')))
-  const description = String(firstValue(product.description, product.bodyHtml, product.detail, category))
+    ? firstValue(categoryValue?.name, categoryValue?.title, '')
+    : firstValue(categoryValue, '')))
+  const description = String(firstValue(product.description, product.bodyHtml, product.detail, ''))
   const plainDescription = plainTextFromHtml(description)
   const summary = cleanProductLead(description) || productSummary(plainDescription)
   const targetCrops = extractTargetCrops(description)
@@ -296,7 +310,6 @@ export function normalizeProduct(product) {
 
   const brand = decodeHtmlEntities(String(firstValue(product.brandName, product.brand, product.vendor, '')))
   const technicalName = decodeHtmlEntities(String(firstValue(product.technicalName, '')))
-  const productCode = String(firstValue(product.productCode, ''))
   const hsnCode = String(firstValue(product.hsnCode, ''))
   const refundPolicy = product.refundPolicy && typeof product.refundPolicy === 'object' ? {
     isApplicable: Boolean(product.refundPolicy.isApplicable),
@@ -307,11 +320,12 @@ export function normalizeProduct(product) {
     id: String(firstValue(product.handle, product.slug, product._id, product.id, name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))),
     apiId: String(firstValue(product._id, product.id, product.productId, '')),
     slug: String(firstValue(product.slug, product.handle, '')),
-    productCode,
     hsnCode,
     refundPolicy,
     isFeatured: Boolean(product.isFeatured),
     name,
+    metaTitle: decodeHtmlEntities(String(firstValue(product.metaTitle, product.seoTitle, ''))),
+    metaDescription: decodeHtmlEntities(String(firstValue(product.metaDescription, product.seoDescription, ''))),
     detail: summary,
     summary,
     plainDescription,
@@ -323,9 +337,8 @@ export function normalizeProduct(product) {
     brand,
     technicalName,
     specifications: {
-      'Active ingredient': technicalName || '',
-      'Brand': brand || '',
-      'Product code': productCode,
+      ...(technicalName ? { 'Active ingredient': technicalName } : {}),
+      ...(brand ? { Brand: brand } : {}),
       ...(hsnCode ? { 'HSN code': hsnCode } : {}),
       ...(refundPolicy.isApplicable ? { 'Return policy': `${refundPolicy.returnWindowDays} Days Returnable` } : { 'Return policy': 'Non-returnable' }),
       ...(product.specifications || {})
@@ -340,6 +353,7 @@ export function normalizeProduct(product) {
     dosage,
     image: imageUrl(product),
     images: extractProductImages(product),
+    imageVariants: extractProductImageVariants(product),
     tone: 'sage',
     price: primaryVariant.price,
     mrp: primaryVariant.mrp,
@@ -386,7 +400,8 @@ export function extractPagination(payload) {
 export function extractCategories(payload) {
   return responseList(payload, 'categories').map((category) => {
     const rawImg = typeof category.image === 'string' ? category.image : category.image?.src || category.image?.original || category.image?.url
-    const image = firstValue(rawImg, category.imageUrl, category.bannerImage, category.iconImage, '')
+    const mainImage = firstValue(category.mainImage, category.iconImage, '')
+    const image = firstValue(rawImg, category.imageUrl, mainImage, category.bannerImage, '')
     const bannerImage = firstValue(category.bannerImage, category.imageUrl, rawImg, '')
     const title = decodeHtmlEntities(String(firstValue(category.title, category.bannerTitle, category.name, 'Category')))
     const name = decodeHtmlEntities(String(firstValue(category.name, category.title, category.handle, 'Category')))
@@ -400,8 +415,9 @@ export function extractCategories(payload) {
       description: decodeHtmlEntities(String(firstValue(category.description, ''))),
       image,
       imageUrl: image,
+      mainImage,
       bannerImage,
-      iconImage: firstValue(category.iconImage, ''),
+      cataloguePdf: firstValue(category.cataloguePdf, ''),
       displayOrder: toNumber(category.displayOrder, 0),
       isActive: category.isActive !== false,
       productsCount: toNumber(firstValue(category.productsCount, category.products_count), 0),
@@ -473,6 +489,7 @@ export function extractBanners(payload) {
         ...banner,
         id: String(firstValue(banner._id, banner.id, '')),
         linkType: String(banner.linkType || 'NONE').toLowerCase(),
+        externalUrl: String(banner.externalUrl || '').trim(),
         title: decodeHtmlEntities(String(firstValue(banner.title, banner.name, ''))),
         imageUrl: img,
         imageUrlMedium: imgMedium,

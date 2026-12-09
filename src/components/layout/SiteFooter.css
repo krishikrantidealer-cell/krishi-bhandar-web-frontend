@@ -12,14 +12,14 @@
 }
 
 .footer-container {
-  max-width: 1280px;
+  max-width: 1680px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 14px;
 }
 
 @media (min-width: 768px) {
   .footer-container {
-    padding: 0 32px;
+    padding: 0 24px;
   }
 }
 
@@ -55,8 +55,9 @@
 }
 
 .footer-col-heading {
-  font-size: 13.5px;
+  font-size: var(--type-support, 14px);
   font-weight: 700;
+  line-height: var(--type-support-lh, 21px);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-brand-gold, #e2b969);
@@ -96,15 +97,16 @@
 
 .footer-brand-desc {
   margin: 16px 0 12px 0;
-  font-size: 13.5px;
-  line-height: 1.6;
+  font-size: var(--type-body-sm, 13px);
+  line-height: var(--type-support-lh, 21px);
   color: #c0ccbd;
   max-width: 310px;
 }
 
 .footer-brand-initiative {
   margin: 0 0 18px 0;
-  font-size: 12.5px;
+  font-size: var(--type-caption, 12px);
+  line-height: var(--type-caption-lh, 16px);
   color: #9bb098;
 }
 
@@ -186,11 +188,11 @@
 }
 
 .footer-links-list a {
-  font-size: 13.5px;
+  font-size: var(--type-body-sm, 13px);
   color: #c0ccbd;
   text-decoration: none;
   transition: color 0.15s ease;
-  line-height: 1.4;
+  line-height: var(--type-body-sm-lh, 19px);
 }
 
 .footer-links-list a:hover {
@@ -214,13 +216,13 @@
 }
 
 .footer-contact-list li {
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: var(--type-body-sm, 13px);
+  line-height: var(--type-support-lh, 21px);
 }
 
 .footer-contact-label {
   color: #9bb098;
-  font-size: 12.5px;
+  font-size: var(--type-caption, 12px);
 }
 
 .footer-contact-link {
@@ -249,8 +251,8 @@
 /* Column 4: Head Office */
 .footer-address {
   font-style: normal;
-  font-size: 13.5px;
-  line-height: 1.6;
+  font-size: var(--type-body-sm, 13px);
+  line-height: var(--type-support-lh, 21px);
   color: #c0ccbd;
   margin: 0 0 8px 0;
 }
@@ -260,7 +262,7 @@
 }
 
 .footer-maps-link {
-  font-size: 13px;
+  font-size: var(--type-body-sm, 13px);
   font-weight: 600;
   color: var(--color-brand-gold, #e2b969);
   text-decoration: none;
@@ -273,7 +275,8 @@
 }
 
 .footer-hours {
-  font-size: 12px;
+  font-size: var(--type-caption, 12px);
+  line-height: var(--type-caption-lh, 16px);
   color: #9bb098;
   margin: 0 0 16px 0;
 }
@@ -284,8 +287,9 @@
 
 .footer-payments-label {
   display: block;
-  font-size: 11px;
+  font-size: var(--type-label, 11px);
   font-weight: 700;
+  line-height: var(--type-label-lh, 14px);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: #9bb098;
@@ -345,14 +349,16 @@
 }
 
 .footer-discovery-title {
-  font-size: 14.5px;
+  font-size: var(--type-support, 14px);
   font-weight: 700;
+  line-height: var(--type-support-lh, 21px);
   color: #ffffff;
   margin: 0 0 4px 0;
 }
 
 .footer-discovery-subtitle {
-  font-size: 13px;
+  font-size: var(--type-body-sm, 13px);
+  line-height: var(--type-body-sm-lh, 19px);
   color: #9bb098;
   margin: 0;
 }
@@ -390,8 +396,9 @@
 }
 
 .footer-discovery-col-heading {
-  font-size: 12px;
+  font-size: var(--type-caption, 12px);
   font-weight: 700;
+  line-height: var(--type-caption-lh, 16px);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-brand-gold, #e2b969);
@@ -419,10 +426,10 @@
 }
 
 .footer-discovery-link {
-  font-size: 12.5px;
+  font-size: var(--type-caption, 12px);
   color: #b8c6b4;
   text-decoration: none;
-  line-height: 1.4;
+  line-height: var(--type-caption-lh, 16px);
   transition: color 0.15s ease;
 }
 
@@ -441,15 +448,16 @@
    ROW 3: COPYRIGHT AND LEGAL LINKS
    -------------------------------------------------------------------------- */
 .footer-bottom-row {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
   padding-top: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  font-size: 12px;
-  color: #8e9f8b;
+  font-size: var(--type-caption, 12px);
+  line-height: var(--type-caption-lh, 16px);
+  color: var(--color-brand-pill-sage);
   text-align: center;
 }
 
@@ -463,12 +471,12 @@
 
 .footer-copyright {
   margin: 0;
-  color: #9bb098;
+  color: #d5dfd3;
 }
 
 .footer-tagline {
   margin: 0;
-  color: #b8c6b4;
+  color: #e2ebe0;
   font-weight: 500;
 }
 
@@ -481,7 +489,7 @@
 }
 
 .footer-legal-links a {
-  color: #8e9f8b;
+  color: #d5dfd3;
   text-decoration: none;
   transition: color 0.15s ease;
 }
@@ -539,7 +547,7 @@
     background: transparent;
     border: none;
     font-family: inherit;
-    font-size: 13.5px;
+    font-size: var(--type-support, 14px);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -596,8 +604,8 @@
 
   .footer-discovery-subtitle-mobile {
     display: block;
-    font-size: 12.5px;
-    line-height: 1.5;
+    font-size: var(--type-caption, 12px);
+    line-height: var(--type-caption-lh, 16px);
     color: #9bb098;
     margin: 0 0 16px 0;
   }

@@ -1,21 +1,40 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import SectionHeader from '../../../components/ui/SectionHeader'
+import BannerImage from '../../../components/ui/BannerImage'
 import './CollectionsSection.css'
 
 export default function ImageCardSection({ id, title, description, items = [] }) {
+  const [failedImages, setFailedImages] = useState({})
   if (!items.length) return null
   return (
     <section id={id} className="section-shell shop-section home-collections" aria-labelledby={`${id}-heading`}>
-      <header className="section-heading shop-heading">
-        <div>
-          <h2 id={`${id}-heading`}>{title}<span>.</span></h2>
-          {description && <p>{description}</p>}
-        </div>
-      </header>
+      <SectionHeader
+        as="header"
+        headingId={`${id}-heading`}
+        title={title}
+        description={description}
+        className="shop-heading"
+      />
       <div className="home-collections-grid">
-        {items.map(({ id: itemId, name, image, href, external }) => {
+        {items.map(({ id: itemId, name, image, imageMedium, href, external }) => {
+          const showImage = Boolean(image && !failedImages[itemId])
           const content = <>
             <div className="home-collection-image">
-              <img src={image} alt={name} width="1024" height="1024" loading="lazy" decoding="async" />
+              {showImage ? (
+                <BannerImage
+                  full={image}
+                  medium={imageMedium}
+                  alt={name}
+                  width="1024"
+                  height="1024"
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => setFailedImages((prev) => ({ ...prev, [itemId]: true }))}
+                />
+              ) : (
+                <span className="category-image-fallback" aria-hidden="true">{String(name || 'C').slice(0, 2).toUpperCase()}</span>
+              )}
             </div>
             <h3 className="category-card-name">{name}</h3>
           </>

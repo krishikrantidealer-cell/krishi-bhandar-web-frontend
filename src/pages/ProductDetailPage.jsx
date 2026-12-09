@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Heart, ImagePlus, ShieldCheck, ShoppingCart, Star, Trash2, Truck, Video, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Heart, ImagePlus, ShieldCheck, ShoppingCart, Star, Trash2, Truck, Video, X, ZoomIn } from 'lucide-react'
 import { formatPrice } from '../features/products/formatPrice'
 import ProductCarousel from '../features/products/components/ProductCarousel'
 import { storefrontApi } from '../lib/storefrontApi'
@@ -9,6 +9,7 @@ import { customerApi } from '../lib/customerApi'
 import { getCustomerSession } from '../lib/customerSession'
 import { wishlistItemKey } from '../features/wishlist/hooks/useWishlist'
 import AddToCartModal from '../features/products/components/AddToCartModal'
+import ProductImage from '../features/products/components/ProductImage'
 import './ProductDetailPage.css'
 
 const REVIEW_MB = 1_000_000
@@ -25,9 +26,51 @@ function normalizeReview(review, key) {
     title: review.title || '',
     images: Array.isArray(review.images) ? review.images : [],
     video: review.video || '',
+    isVerifiedBuyer: Boolean(review.isVerifiedBuyer),
+    isVerifiedCustomer: Boolean(review.isVerifiedCustomer),
     date: review.createdAt ? new Date(review.createdAt).toLocaleDateString('en-IN') : '',
     rating: Math.min(5, Math.max(1, Number(review.rating) || 5)),
   }
+}
+
+const RELATED_COLLECTION_LINKS = [
+  ['Browse All Micronutrient Fertilizers', ['micronutrients-fertilizers', 'micronutrient-fertilizers', 'micronutrients']],
+  ['Shop Water Soluble Fertilizers', ['water-soluble-fertilizers', 'water-soluble-fertilizer']],
+  ['Shop All Fertilizers', ['fertilizers', 'fertilizer']],
+  ['Shop NPK Fertilizers', ['npk-fertilizers', 'npk']],
+  ['Shop Bio Fertilizers', ['bio-fertilizers', 'bio-fertilizer']],
+  ['Fertilizers for Tomato', ['fertilizer-for-tomato', 'fertilizers-for-tomato', 'tomato-fertilizers']],
+  ['Fertilizers for Paddy', ['fertilizer-for-paddy', 'fertilizers-for-paddy', 'fertilizer-for-rice-paddy', 'paddy-fertilizers', 'rice-paddy']],
+  ['Fertilizers for Cotton', ['fertilizer-for-cotton', 'fertilizers-for-cotton', 'cotton-fertilizers']],
+  ['Fertilizers for Grapes', ['fertilizer-for-grapes', 'fertilizers-for-grapes', 'fertilizer-for-grape', 'grape-fertilizers']],
+  ['Fertilizers for Vegetables', ['fertilizer-for-vegetables', 'fertilizers-for-vegetables', 'vegetable-fertilizers']],
+]
+
+function findCollectionPath(collections, aliases) {
+  const targets = new Set(aliases)
+  const matching = (item) => [item.slug, item.name, item.title]
+    .some((value) => targets.has(String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')))
+  for (const collection of collections) {
+    if (matching(collection) && collection.slug) return `/collections/${encodeURIComponent(collection.slug)}`
+    const subCollection = collection.subCollections?.find((item) => matching(item) && item.slug)
+    if (subCollection) return `/collections/${encodeURIComponent(subCollection.slug)}`
+  }
+  return ''
+}
+
+function linkifyRelatedCollectionLabels(html, collections) {
+  let output = String(html || '')
+  for (const [label, aliases] of RELATED_COLLECTION_LINKS) {
+    const href = findCollectionPath(collections, aliases)
+    if (!href) continue
+    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const anchorRegex = new RegExp(`<a\\b[^>]*>\\s*${escaped}\\s*<\\/a>`, 'i')
+    if (!anchorRegex.test(output)) {
+      const labelRegex = new RegExp(`(?<!>)\\b${escaped}\\b(?!<\\/a>)`, 'g')
+      output = output.replace(labelRegex, `<a href="${href}">${label}</a>`)
+    }
+  }
+  return output
 }
 
 function extractProductFaqsFromHtml(html) {
@@ -127,16 +170,27 @@ function RatingBadgeStar({ rating, uniqueId = 'badge' }) {
   )
 }
 
-export default function ProductDetailPage({ products, categories = [], wishlist, onToggleWishlist, onAddToCart }) {
+export default function ProductDetailPage({ products, categories = [], collections = [], wishlist, onToggleWishlist, onAddToCart, onBuyNow }) {
   const navigate = useNavigate()
   const { slug } = useParams()
   const location = useLocation()
   const [detail, setDetail] = useState(null)
   const [detailRetry, setDetailRetry] = useState(0)
   const currentDetail = detail?.slug === slug ? detail : null
-  const product = currentDetail?.product
+  const apiProduct = currentDetail?.product
+  const product = useMemo(() => {
+    if (!apiProduct || apiProduct.category) return apiProduct
+    const targetId = String(apiProduct.categoryId || '')
+    if (!targetId) return apiProduct
+    const category = categories.flatMap((item) => [item, ...(item.subCategories || [])])
+      .find((item) => [item.id, item._id, item.slug].filter(Boolean).map(String).includes(targetId))
+    return category?.name ? { ...apiProduct, category: category.name } : apiProduct
+  }, [apiProduct, categories])
   const [selectedImage, setSelectedImage] = useState(null)
-  const displayImage = selectedImage || product?.images?.[0] || product?.image
+  const zoomDialog = useRef(null)
+  const [zoomOpen, setZoomOpen] = useState(false)
+  const gallery = product?.imageVariants || []
+  const displayImage = gallery.find(image => image.id === selectedImage) || gallery[0]
   const [size, setSize] = useState(product?.size || '')
   const [quantity, setQuantity] = useState(1)
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -156,10 +210,13 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
   const [reviewNotice, setReviewNotice] = useState('')
   const [reviewTitle, setReviewTitle] = useState('')
   const [reviewText, setReviewText] = useState('')
-  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewRating, setReviewRating] = useState(0)
   const [isAnonymous, setIsAnonymous] = useState(false)
   const [reviewImages, setReviewImages] = useState([])
   const [reviewVideo, setReviewVideo] = useState(null)
+  const [activeReviewMedia, setActiveReviewMedia] = useState(null)
+  const [isRatingDropdownOpen, setIsRatingDropdownOpen] = useState(false)
+  const ratingDropdownRef = useRef(null)
   const reviewDialogRef = useRef(null)
   const imageInputRef = useRef(null)
   const videoInputRef = useRef(null)
@@ -176,9 +233,11 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
   const mrp = selectedVariant?.mrp ?? product?.mrp
   const selectedStock = selectedVariant?.stock ?? product?.stock ?? 0
   const isInStock = selectedVariant ? selectedStock > 0 : product?.inStock !== false
-  const relatedProducts = useMemo(() => product ? products.filter((item) => item.category === product.category && item.id !== product.id).slice(0, 10) : [], [products, product])
+  const relatedProducts = useMemo(() => product?.category
+    ? products.filter((item) => item.category === product.category && item.id !== product.id).slice(0, 10)
+    : [], [products, product])
   const categorySlug = categories.find((category) => category.name.toLowerCase() === product?.category?.toLowerCase())?.slug
-    || product?.category?.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-')
+    || (product?.category ? product.category.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-') : '')
 
   const calculatedRating = useMemo(() => {
     if (reviewStats && typeof reviewStats.averageRating !== 'undefined') {
@@ -235,6 +294,25 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
   }, [product?.id])
 
   useEffect(() => {
+    if (!product) return undefined
+    const previousTitle = document.title
+    const description = document.querySelector('meta[name="description"]')
+    const previousDescription = description?.getAttribute('content')
+    const baseTitle = product.metaTitle || product.name
+    document.title = baseTitle.includes('Krishi Bhandar') ? baseTitle : `${baseTitle} – Krishi Bhandar`
+    const nextDescription = product.metaDescription || product.summary || product.plainDescription || ''
+    if (description && nextDescription) {
+      description.setAttribute('content', nextDescription)
+    }
+    return () => {
+      document.title = previousTitle
+      if (description && previousDescription !== null) {
+        description.setAttribute('content', previousDescription)
+      }
+    }
+  }, [product])
+
+  useEffect(() => {
     if (!product?.apiId) return
     let active = true
     setReviewsLoading(true)
@@ -286,6 +364,38 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
     }
   }, [isReviewModalOpen, reviewSubmitting])
 
+  useEffect(() => {
+    if (!activeReviewMedia) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setActiveReviewMedia(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [activeReviewMedia])
+
+  useEffect(() => {
+    if (!isRatingDropdownOpen) return undefined
+    const handleClickOutside = (event) => {
+      if (ratingDropdownRef.current && !ratingDropdownRef.current.contains(event.target)) {
+        setIsRatingDropdownOpen(false)
+      }
+    }
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsRatingDropdownOpen(false)
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isRatingDropdownOpen])
+
   useEffect(() => () => {
     reviewPreviewUrls.current.forEach((url) => URL.revokeObjectURL(url))
     reviewPreviewUrls.current.clear()
@@ -301,11 +411,11 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
   </main>
 
   const description = product.description || `${product.summary || product.detail}. Choose the pack size that suits your field and follow the directions, crop guidance, and safety instructions printed on the product label. Store and use the product as directed by the manufacturer.`
-  const { html: descriptionWithoutFaq, faqs: embeddedFaqs } = extractProductFaqsFromHtml(description)
+  const { html: descriptionWithoutFaq, faqs: embeddedFaqs } = extractProductFaqsFromHtml(linkifyRelatedCollectionLabels(description, collections))
   const specifications = {
     'Product name': product.name,
     Brand: product.brand || 'Not specified',
-    Category: product.category,
+    ...(product.category ? { Category: product.category } : {}),
     ...(product.productType ? { 'Product type': product.productType } : {}),
     ...(product.subCategory ? { Formulation: product.subCategory } : {}),
     ...(product.targetCrops ? { 'Target crops': product.targetCrops } : {}),
@@ -314,9 +424,16 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
     ...(product.specifications || {}),
   }
   const productFaqs = embeddedFaqs.length ? embeddedFaqs : [
-    product.summary && product.summary !== product.category
-      ? { question: 'What should I know about this product?', answer: product.summary }
-      : null,
+    (() => {
+      const overviewSource = (product.plainDescription || product.summary || '').trim()
+      if (!overviewSource || overviewSource === product.category) return null
+      const sentences = overviewSource.match(/[^.!?]+[.!?]+/g)
+      let overviewAnswer = overviewSource
+      if (sentences && sentences.length > 0) {
+        overviewAnswer = sentences.map((sentence) => sentence.trim()).join(' ')
+      }
+      return { question: 'What should I know about this product?', answer: overviewAnswer }
+    })(),
     product.sizes.length
       ? { question: 'Which pack sizes are available?', answer: product.sizes.join(', ') }
       : null,
@@ -400,6 +517,10 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
     setReviewNotice('')
     if (!product.apiId) { setReviewError('This product is missing its API ID, so a review cannot be submitted.'); return }
     if (!getCustomerSession()?.token) { setReviewError('Sign in with your verified phone number to submit a review.'); return }
+    if (!reviewRating || reviewRating < 1 || reviewRating > 5) {
+      setReviewError('Please select a star rating.')
+      return
+    }
     if (!reviewTitle.trim() || !reviewText.trim() || reviewText.trim().length < 10) {
       setReviewError('Enter a short title and a review of at least 10 characters.')
       return
@@ -441,10 +562,10 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
       clearReviewMedia()
       setReviewTitle('')
       setReviewText('')
-      setReviewRating(5)
+      setReviewRating(0)
       setIsAnonymous(false)
       setIsReviewModalOpen(false)
-      setReviewNotice('Review submitted for approval. It will appear here once approved.')
+      setReviewNotice('Thank you! Your review has been published.')
       setReviewPage(1)
       setReviewsRevision((value) => value + 1)
     } catch (error) {
@@ -467,7 +588,7 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
   return (
     <main className="product-detail-page">
       <div className="section-shell product-detail-shell">
-        <Link
+        {(location.state?.from || categorySlug) && <Link
           className="collection-back"
           to={location.state?.from || `/collections/${categorySlug}`}
           onClick={(e) => {
@@ -477,8 +598,8 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
             }
           }}
         >
-          <ArrowLeft size={17} /> Back to {product.category}
-        </Link>
+          <ArrowLeft size={17} /> Back{product.category ? ` to ${product.category}` : ''}
+        </Link>}
         <div className="product-detail-layout">
           <div className="product-detail-image-wrapper">
             <div className={`product-detail-image product-${product.tone}`}>
@@ -499,36 +620,44 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
                   <span className="rating-pill-count">({calculatedRating.count})</span>
                 </a>
               )}
-              <img src={displayImage} alt={product.name} />
+              <ProductImage image={displayImage} fallback={product.image} alt={displayImage?.alt || product.name}
+                sizes="(max-width: 900px) 94vw, 45vw" fetchPriority="high" />
+              {displayImage && <button type="button" className="product-image-zoom-button"
+                onClick={() => { zoomDialog.current.showModal(); setZoomOpen(true) }}><ZoomIn size={15} aria-hidden="true" /> Zoom photo</button>}
             </div>
-            {Array.isArray(product.images) && product.images.length > 1 && (
+            {gallery.length > 1 && (
               <div className="product-thumbnail-strip mt-3 flex flex-wrap gap-2.5" role="tablist" aria-label="Product image gallery">
-                {product.images.map((imgUrl, idx) => {
-                  const isCurrent = displayImage === imgUrl
+                {gallery.map((image, idx) => {
+                  const isCurrent = displayImage?.id === image.id
                   return (
                     <button
-                      key={idx}
+                      key={image.id}
                       type="button"
                       role="tab"
                       aria-selected={isCurrent}
                       className={`h-16 w-16 overflow-hidden rounded-xl border-2 transition-all duration-200 ${
                         isCurrent
-                          ? 'border-[#164E2E] shadow-sm ring-2 ring-[#164E2E]/20'
-                          : 'border-[#e4e8dd] opacity-75 hover:opacity-100 hover:border-[#164E2E]/50'
+                          ? 'border-[var(--color-brand-forest)] shadow-sm ring-2 ring-[var(--color-brand-forest)]/20'
+                          : 'border-[var(--color-brand-border)] opacity-75 hover:opacity-100 hover:border-[var(--color-brand-forest)]/50'
                       }`}
-                      onClick={() => setSelectedImage(imgUrl)}
+                      onClick={() => setSelectedImage(image.id)}
                       aria-label={`View photo ${idx + 1}`}
                     >
-                      <img src={imgUrl} alt="" className="h-full w-full object-cover" />
+                      <ProductImage image={image} usage="thumbnail" alt="" className="h-full w-full object-cover" />
                     </button>
                   )
                 })}
               </div>
             )}
+            <dialog ref={zoomDialog} className="product-image-zoom-dialog" aria-label="Enlarged product photo"
+              onClose={() => setZoomOpen(false)}>
+              <button type="button" autoFocus onClick={() => zoomDialog.current.close()}>Close</button>
+              {zoomOpen && <ProductImage image={displayImage} usage="zoom" alt={displayImage?.alt || product.name} />}
+            </dialog>
           </div>
           <section className="product-purchase-panel" aria-labelledby="product-detail-title">
             <span className="product-brand">{product.brand || 'KRISHI BHANDAR'}</span>
-            <span className="product-category">{product.category}</span>
+            {product.category && <span className="product-category">{product.category}</span>}
             <h1 id="product-detail-title">{product.name}</h1>
             <div className="detail-variant-group">
               <span className="detail-variant-title">Pack size</span>
@@ -561,8 +690,7 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
               </span>
             </div>
             <p className="detail-price-note">
-              Price shown for selected pack ({size}). {selectedVariant?.gstPercentage > 0 ? `Inclusive of ${selectedVariant.gstPercentage}% GST.` : 'Inclusive of all taxes.'}
-              {selectedVariant?.pricePerBaseUnit > 0 && selectedVariant?.packSizeUnit ? ` (₹${selectedVariant.pricePerBaseUnit} / ${selectedVariant.packSizeUnit})` : ''}
+              Price shown for selected pack ({size}).
             </p>
             {selectedVariant && (
               <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
@@ -589,17 +717,33 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
             <div className="detail-buy-row">
               <label className="quantity-stepper"><span className="sr-only">Quantity</span><button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Decrease quantity">−</button><output>{quantity}</output><button type="button" onClick={() => setQuantity((value) => Math.min(selectedStock || value + 1, value + 1))} disabled={selectedStock > 0 && quantity >= selectedStock} aria-label="Increase quantity">+</button></label>
               <button className="detail-add-button" disabled={!isInStock} onClick={() => setIsModalOpen(true)}><ShoppingCart size={18} /> {isInStock ? 'Add to cart' : 'Out of stock'}</button>
+              <button className="detail-buy-now-button" type="button" disabled={!isInStock || !selectedVariant?.id || !product?.apiId} onClick={() => onBuyNow?.({
+                productId: product.apiId,
+                variantId: selectedVariant.id,
+                quantity,
+                name: product.name,
+                size,
+                price,
+                image: product.image,
+                imageVariants: product.imageVariants,
+                paymentMethod: selectedVariant.paymentMethod,
+                isPrepaidAllowed: selectedVariant.isPrepaidAllowed,
+                isPartialPaymentAllowed: selectedVariant.isPartialPaymentAllowed,
+                minimumPartialPaymentPercentage: selectedVariant.minimumPartialPaymentPercentage,
+              })}>{isInStock ? 'Buy it now' : 'Out of stock'}</button>
               <button className={`detail-wishlist ${isSelectedVariantWishlisted ? 'is-wishlisted' : ''}`} onClick={() => onToggleWishlist(selectedWishlistItem)} aria-label="Toggle wishlist"><Heart size={19} fill={isSelectedVariantWishlisted ? 'currentColor' : 'none'} /></button>
+            </div>
+            <div className="detail-delivery-banner" role="note" aria-label="Delivery information">
+              <span className="detail-delivery-icon" aria-hidden="true"><Truck size={21} /></span>
+              <span className="detail-delivery-copy">
+                <b>Delivery Across India</b>
+                <small>Guaranteed Delivery in 7–9 Days</small>
+              </span>
             </div>
             <div className="detail-trust-list">
               <div><ShieldCheck /><span><b>Quality You Can Trust</b><small>Carefully selected farm essentials</small></span></div>
               <div><CheckCircle2 /><span><b>Secure Payments</b><small>Protected checkout</small></span></div>
-              <div><Truck /><span><b>In stock, Ready to Ship</b><small>Availability can vary by location</small></span></div>
-              {product.refundPolicy?.isApplicable ? (
-                <div><CheckCircle2 /><span><b>{product.refundPolicy.returnWindowDays} Days Return Policy</b><small>Replacement &amp; return available</small></span></div>
-              ) : (
-                <div><ShieldCheck /><span><b>Farm Direct Sealed</b><small>Factory sealed agricultural input</small></span></div>
-              )}
+              <div><Truck /><span><b>{isInStock ? 'In stock, Ready to Ship' : 'Currently Out of Stock'}</b><small>{isInStock ? 'Fast dispatch across India' : 'Check back soon for restock'}</small></span></div>
             </div>
           </section>
         </div>
@@ -644,26 +788,109 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
               {[5, 4, 3, 2, 1].map((star) => {
                 const count = Number(reviewDistribution[star] || 0)
                 const percent = totalReviewCount ? (count / totalReviewCount) * 100 : 0
-                return <div className="review-rating-row" key={star}><span>{star} <Star size={13} fill="currentColor" /></span><div className="review-rating-track" role="progressbar" aria-label={`${star} star reviews`} aria-valuemin="0" aria-valuemax={totalReviewCount} aria-valuenow={count}><span style={{ width: `${percent}%` }} /></div><small>{count}</small></div>
+                const isActive = String(reviewRatingFilter) === String(star)
+                return (
+                  <button
+                    type="button"
+                    key={star}
+                    className={`review-rating-row ${isActive ? 'is-active' : ''}`}
+                    aria-pressed={isActive}
+                    aria-label={`Filter by ${star} star reviews (${count})`}
+                    onClick={() => {
+                      setReviewRatingFilter(isActive ? '' : String(star))
+                      setReviewPage(1)
+                      setIsRatingDropdownOpen(false)
+                    }}
+                  >
+                    <span>{star} <Star size={13} fill="currentColor" /></span>
+                    <div className="review-rating-track" role="progressbar" aria-label={`${star} star reviews`} aria-valuemin="0" aria-valuemax={totalReviewCount} aria-valuenow={count}>
+                      <span style={{ width: `${percent}%` }} />
+                    </div>
+                    <small>{count}</small>
+                  </button>
+                )
               })}
             </div>
             <button className="review-write-button" type="button" onClick={() => { setReviewError(''); setReviewNotice(''); setIsReviewModalOpen(true) }} disabled={!product.apiId}>Write a Review <ArrowRight size={16} /></button>
           </div>
 
           {reviewNotice && <p className="review-section-notice" role="status">{reviewNotice}</p>}
-          {product.apiId && <div className="my-4 flex flex-wrap items-center gap-4 text-sm">
-            <label>Rating <select className="rounded-lg border px-2 py-1" value={reviewRatingFilter} onChange={(event) => {
-              setReviewRatingFilter(event.target.value)
-              setReviewPage(1)
-            }}>
-              <option value="">All ratings</option>
-              {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} {rating === 1 ? 'star' : 'stars'}</option>)}
-            </select></label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={reviewImagesOnly} onChange={(event) => {
-              setReviewImagesOnly(event.target.checked)
-              setReviewPage(1)
-            }} /> With photos</label>
-          </div>}
+          {product.apiId && (
+            <div className="my-4 flex flex-wrap items-center gap-4 text-[length:var(--type-body-sm)] font-semibold text-[var(--color-brand-ink)]">
+              <div className="review-rating-filter-wrap" ref={ratingDropdownRef}>
+                <span className="review-rating-filter-label">Rating</span>
+                <div className="review-rating-select">
+                  <button
+                    type="button"
+                    className={`review-rating-trigger ${isRatingDropdownOpen ? 'is-open' : ''}`}
+                    aria-haspopup="listbox"
+                    aria-expanded={isRatingDropdownOpen}
+                    onClick={() => setIsRatingDropdownOpen((open) => !open)}
+                  >
+                    <span>
+                      {reviewRatingFilter
+                        ? `${reviewRatingFilter} ${Number(reviewRatingFilter) === 1 ? 'star' : 'stars'}`
+                        : 'All ratings'}
+                    </span>
+                    <ChevronDown size={14} className={isRatingDropdownOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
+                  </button>
+                  {isRatingDropdownOpen && (
+                    <ul className="review-rating-menu" role="listbox" aria-label="Filter reviews by rating">
+                      {[
+                        { value: '', label: 'All ratings' },
+                        ...[5, 4, 3, 2, 1].map((rating) => ({
+                          value: String(rating),
+                          label: `${rating} ${rating === 1 ? 'star' : 'stars'}`,
+                        })),
+                      ].map((option) => {
+                        const isSelected = String(reviewRatingFilter) === option.value
+                        return (
+                          <li
+                            key={option.value || 'all'}
+                            role="option"
+                            aria-selected={isSelected}
+                            tabIndex={0}
+                            className={`review-rating-option ${isSelected ? 'is-selected' : ''}`}
+                            onClick={() => {
+                              setReviewRatingFilter(option.value)
+                              setReviewPage(1)
+                              setIsRatingDropdownOpen(false)
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault()
+                                setReviewRatingFilter(option.value)
+                                setReviewPage(1)
+                                setIsRatingDropdownOpen(false)
+                              }
+                            }}
+                          >
+                            {option.label}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-pressed={reviewImagesOnly}
+                onClick={() => {
+                  setReviewImagesOnly((prev) => !prev)
+                  setReviewPage(1)
+                }}
+                className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
+                  reviewImagesOnly
+                    ? 'border-[#1d422f] bg-[#1d422f] text-white'
+                    : 'border-[#e2e8df] bg-white text-[#123b2a] hover:border-[#a8d5ad] hover:bg-[#f2f9f2]'
+                }`}
+              >
+                <ImagePlus size={14} aria-hidden="true" />
+                With photos
+              </button>
+            </div>
+          )}
           {reviewsListError && <div><p role="alert">{reviewsListError}</p><button type="button" className="underline" onClick={() => setReviewsRevision((value) => value + 1)}>Retry reviews</button></div>}
           {reviewError && !isReviewModalOpen && <p className="review-section-error" role="alert">{reviewError}</p>}
           {reviewsLoading && <p className="reviews-loading" role="status">Loading reviews…</p>}
@@ -672,8 +899,13 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
             <div className="customer-review-list">
               {reviews.map((review) => <article key={review.id}>
                 <div className="customer-review-meta">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <b>{review.name}</b>
+                    {review.isVerifiedCustomer && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">
+                        <CheckCircle2 size={11} /> verified
+                      </span>
+                    )}
                     {review.isVerifiedBuyer && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">
                         <CheckCircle2 size={11} /> Verified Buyer
@@ -685,8 +917,36 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
                 </div>
                 {review.title && <h3>{review.title}</h3>}
                 <p>{review.text}</p>
-                {review.images.length > 0 && <div className="customer-review-images">{review.images.map((imgUrl, index) => <a key={`${imgUrl}-${index}`} href={imgUrl} target="_blank" rel="noreferrer"><img src={imgUrl} alt={`Customer review photo ${index + 1}`} loading="lazy" /></a>)}</div>}
-                {review.video && <video className="customer-review-video" src={review.video} controls preload="metadata">Your browser does not support video playback.</video>}
+                {review.images.length > 0 && (
+                  <div className="customer-review-images">
+                    {review.images.map((imgUrl, index) => (
+                      <button
+                        key={`${imgUrl}-${index}`}
+                        type="button"
+                        className="customer-review-media-trigger"
+                        onClick={() => setActiveReviewMedia({ type: 'image', url: imgUrl, alt: `Customer review photo ${index + 1}` })}
+                        aria-label={`View customer review photo ${index + 1}`}
+                      >
+                        <img src={imgUrl} alt={`Customer review photo ${index + 1}`} loading="lazy" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {review.video && (
+                  <button
+                    type="button"
+                    className="customer-review-video-trigger"
+                    onClick={() => setActiveReviewMedia({ type: 'video', url: review.video, alt: 'Customer review video' })}
+                    aria-label="Open customer review video"
+                  >
+                    <video className="customer-review-video" src={review.video} muted playsInline preload="metadata">
+                      Your browser does not support video playback.
+                    </video>
+                    <span className="customer-review-video-badge">
+                      <Video size={14} /> Watch video
+                    </span>
+                  </button>
+                )}
               </article>)}
             </div>
             {reviewPages > 1 && <nav className="review-pagination" aria-label="Customer review pages"><button type="button" onClick={() => setReviewPage(reviewPage - 1)} disabled={reviewsLoading || reviewPage <= 1}>Previous</button><span>Page {reviewPage} of {reviewPages}</span><button type="button" onClick={() => setReviewPage(reviewPage + 1)} disabled={reviewsLoading || reviewPage >= reviewPages}>Next</button></nav>}
@@ -696,8 +956,8 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
         {isReviewModalOpen && <div className="review-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !reviewSubmitting) setIsReviewModalOpen(false) }}>
           <section className="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title" aria-describedby="review-modal-description" tabIndex={-1} ref={reviewDialogRef}>
             <header className="review-modal-header"><div><span className="category-kicker">SHARE YOUR EXPERIENCE</span><h2 id="review-modal-title">Write a Review</h2><p id="review-modal-description">Your feedback helps other growers choose with confidence.</p></div><button type="button" className="review-modal-close" onClick={() => setIsReviewModalOpen(false)} disabled={reviewSubmitting} aria-label="Close review form"><X size={20} /></button></header>
-            {!getCustomerSession()?.token ? <div className="review-modal-form"><p role="alert">Sign in with your verified phone number to submit a review.</p><button type="button" className="review-submit" onClick={() => navigate('/login')}>Sign in to continue <ArrowRight size={16} /></button></div> : <form className="review-modal-form" onSubmit={submitReview}>
-              <label className="review-rating-picker">Your rating <span className="review-stars">{[1, 2, 3, 4, 5].map((star) => <button type="button" key={star} aria-label={`${star} star${star > 1 ? 's' : ''}`} aria-pressed={reviewRating === star} onClick={() => setReviewRating(star)}><Star size={22} fill={star <= reviewRating ? 'currentColor' : 'none'} /></button>)}</span></label>
+            {!getCustomerSession()?.token ? <div className="review-modal-form"><p role="alert">Sign in with your verified phone number to submit a review.</p><button type="button" className="review-submit" onClick={() => navigate('/login')}>Sign in to continue <ArrowRight size={16} /></button></div> : <form className="review-modal-form" onSubmit={submitReview} noValidate>
+              <div className="review-rating-picker" role="group" aria-label="Your rating">Your rating <span className="review-stars">{[1, 2, 3, 4, 5].map((star) => <button type="button" key={star} aria-label={`${star} star${star > 1 ? 's' : ''}`} aria-pressed={reviewRating === star} onClick={() => { setReviewRating(star); if (reviewError) setReviewError('') }}><Star size={22} fill={star <= reviewRating ? 'currentColor' : 'none'} /></button>)}</span></div>
               <label className="review-anonymous-option review-anonymous-label"><input type="checkbox" checked={isAnonymous} onChange={(event) => setIsAnonymous(event.target.checked)} /><span className="review-anonymous-text"><span>Post review as <strong>Anonymous</strong></span><small>Your name will not appear publicly. Only title and review are required.</small></span></label>
               {!isAnonymous && <p>Your review will use the name on your customer account.</p>}
               <label className="review-field">Review Title <span>*</span><input required maxLength={120} value={reviewTitle} onChange={(event) => setReviewTitle(event.target.value)} placeholder="What stood out to you?" /></label>
@@ -721,7 +981,47 @@ export default function ProductDetailPage({ products, categories = [], wishlist,
           </section>
         </div>}
 
-        {relatedProducts.length > 0 && <section className="detail-related-section"><div className="review-section-heading"><div><span className="category-kicker">MORE TO EXPLORE</span><h2>You may also like</h2></div><Link className="related-category-link" to={`/collections/${categorySlug}`}>More {product.category.toLowerCase()} <ArrowRight size={15} /></Link></div><ProductCarousel products={relatedProducts} wishlist={wishlist} onToggleWishlist={onToggleWishlist} onAddToCart={onAddToCart} label={`Related ${product.category} products`} className="detail-related-strip" /></section>}
+        {relatedProducts.length > 0 && categorySlug && <section className="detail-related-section"><div className="review-section-heading"><div><span className="category-kicker">MORE TO EXPLORE</span><h2>You may also like</h2></div><Link className="related-category-link" to={`/collections/${categorySlug}`}>More {product.category.toLowerCase()} <ArrowRight size={15} /></Link></div><ProductCarousel products={relatedProducts} wishlist={wishlist} onToggleWishlist={onToggleWishlist} onAddToCart={onAddToCart} label={`Related ${product.category} products`} className="detail-related-strip" /></section>}
+
+        {activeReviewMedia && (
+          <div
+            className="review-media-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeReviewMedia.alt || 'Customer review media'}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setActiveReviewMedia(null)
+            }}
+          >
+            <div className="review-media-lightbox-content">
+              <button
+                type="button"
+                className="review-media-lightbox-close"
+                onClick={() => setActiveReviewMedia(null)}
+                aria-label="Close media viewer"
+              >
+                <X size={20} />
+              </button>
+              {activeReviewMedia.type === 'video' ? (
+                <video
+                  src={activeReviewMedia.url}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="review-media-lightbox-video"
+                >
+                  Your browser does not support video playback.
+                </video>
+              ) : (
+                <img
+                  src={activeReviewMedia.url}
+                  alt={activeReviewMedia.alt || 'Customer review photo'}
+                  className="review-media-lightbox-image"
+                />
+              )}
+            </div>
+          </div>
+        )}
 
         <AddToCartModal
           isOpen={isModalOpen}

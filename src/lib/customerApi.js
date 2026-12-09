@@ -67,6 +67,7 @@ export const customerApi = {
 
   createRazorpayOrder: (order) => customerRequest('POST', '/api/orders/razorpay', order),
   createOrder: (order) => customerRequest('POST', '/api/orders', order),
+  createCheckoutQuote: (quote) => customerRequest('POST', '/api/checkout/quote', quote),
   getOrder: (orderId) => customerRequest('GET', `/api/orders/${encodeURIComponent(orderId)}`),
   getOrderTracking: (orderId) => customerRequest('GET', `/api/orders/${encodeURIComponent(orderId)}/tracking`),
   getCustomerOrders: (emailOrPhone, { page = 1, limit = 10 } = {}) => customerRequest(

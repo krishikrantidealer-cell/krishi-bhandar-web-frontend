@@ -1,3 +1,4 @@
+import ProductImage from '../../products/components/ProductImage'
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, Minus, Plus, ShieldCheck, ShoppingCart, Tag, X } from 'lucide-react'
@@ -56,7 +57,6 @@ export default function CartDrawer({
       >
         <div className="drawer-heading">
           <div>
-            <span className="eyebrow">YOUR FARM SHOPPING</span>
             <h2>
               Your cart <span>({cart.reduce((count, item) => count + item.quantity, 0)})</span>
             </h2>
@@ -84,7 +84,7 @@ export default function CartDrawer({
               {cart.map((item) => (
                 <div className="cart-item" key={`${item.id}-${getLineKey(item)}`}>
                   <div className="cart-item-image-wrap">
-                    <img src={item.image || '/placeholder.svg'} alt={item.name} />
+                    <ProductImage image={item.imageVariants?.[0]} fallback={item.image} usage="thumbnail" alt={item.name} />
                   </div>
                   <div className="cart-item-info">
                     <div className="cart-item-header-row">
@@ -122,7 +122,7 @@ export default function CartDrawer({
                           <Plus size={15} strokeWidth={2.4} />
                         </button>
                       </div>
-                      <button type="button" className="text-xs font-semibold text-red-700 underline"
+                      <button type="button" className="rounded-lg px-2 py-1 text-[13px] font-semibold text-[#9c412b] underline underline-offset-2 hover:bg-[#9c412b]/10 transition-colors"
                         aria-label={`Remove ${item.name}, ${item.size}`}
                         disabled={loading || (guestMigrationPending && !guestMigrationCanEdit)}
                         onClick={() => onQuantity(item.id, item.size, -item.quantity, getLineKey(item))}>Remove</button>
@@ -133,12 +133,12 @@ export default function CartDrawer({
             </div>
 
             <div className="drawer-summary">
-              {confirmClear ? <div className="mb-2 flex flex-wrap gap-3 text-sm">
-                <button type="button" disabled={loading} className="text-red-800 underline"
+              {confirmClear ? <div className="mb-2.5 flex flex-wrap gap-3 text-[13px] font-semibold">
+                <button type="button" disabled={loading} className="text-[#9c412b] underline underline-offset-2"
                   onClick={async () => { await onClear(); setConfirmClear(false) }}>Confirm clear cart</button>
-                <button type="button" className="underline" onClick={() => setConfirmClear(false)}>Cancel</button>
+                <button type="button" className="text-[#4b5c56] underline underline-offset-2" onClick={() => setConfirmClear(false)}>Cancel</button>
               </div> : <button type="button" disabled={loading || guestMigrationPending}
-                className="mb-2 text-sm underline" onClick={() => setConfirmClear(true)}>Clear cart</button>}
+                className="mb-2.5 text-[13px] font-semibold text-[#4b5c56] underline underline-offset-2 hover:text-[#9c412b] transition-colors" onClick={() => setConfirmClear(true)}>Clear cart</button>}
               {discountAmount > 0 && (
                 <div className="summary-row flex justify-between text-sm text-green-700">
                   <span className="flex items-center gap-1 font-medium">
@@ -201,17 +201,17 @@ export default function CartDrawer({
               </div>
 
               {!hasUnavailable && calculatedSavings > 0 && (
-                <div className="cart-savings-badge mt-2.5 flex items-center justify-between rounded-xl bg-[#edf7ee] px-3.5 py-2.5 border border-[#cbe4cf]">
-                  <span className="text-xs font-bold text-[#1e542d]">
+                <div className="cart-savings-badge mt-2.5 flex items-center justify-between rounded-xl bg-[#ecf6ec] px-3.5 py-2.5 border border-[#a8d5ad]">
+                  <span className="text-[13px] font-bold text-[#123b2a]">
                     Total Savings
                   </span>
-                  <span className="text-sm font-extrabold text-[#1e542d]">
+                  <span className="text-[14.5px] font-extrabold text-[#1d422f]">
                     You saved {formatPrice(calculatedSavings)}
                   </span>
                 </div>
               )}
 
-              <p className="mt-1.5 text-[11px] text-[#84877f]">
+              <p className="mt-2 text-[12.5px] text-[#4b5c56]">
                 Shipping and taxes calculated during checkout.
               </p>
               <Button

@@ -157,8 +157,8 @@ export default function SearchPage({
               onClick={() => handleSwitchTab('product')}
               className={`flex items-center justify-center gap-2.5 rounded-xl px-5 py-3 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 activeTab === 'product'
-                  ? 'bg-[#164E2E] text-white shadow-sm ring-1 ring-[#164E2E]'
-                  : 'bg-transparent text-[#4b584e] hover:bg-white/60 hover:text-[#164E2E]'
+                  ? 'bg-[var(--color-brand-forest)] text-white shadow-sm ring-1 ring-[var(--color-brand-forest)]'
+                  : 'bg-transparent text-[#4b584e] hover:bg-white/60 hover:text-[var(--color-brand-forest)]'
               }`}
               aria-pressed={activeTab === 'product'}
             >
@@ -180,8 +180,8 @@ export default function SearchPage({
               onClick={() => handleSwitchTab('technical')}
               className={`flex items-center justify-center gap-2.5 rounded-xl px-5 py-3 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                 activeTab === 'technical'
-                  ? 'bg-[#164E2E] text-white shadow-sm ring-1 ring-[#164E2E]'
-                  : 'bg-transparent text-[#4b584e] hover:bg-white/60 hover:text-[#164E2E]'
+                  ? 'bg-[var(--color-brand-forest)] text-white shadow-sm ring-1 ring-[var(--color-brand-forest)]'
+                  : 'bg-transparent text-[#4b584e] hover:bg-white/60 hover:text-[var(--color-brand-forest)]'
               }`}
               aria-pressed={activeTab === 'technical'}
             >
@@ -201,7 +201,7 @@ export default function SearchPage({
 
           {/* SEARCH INPUT BAR */}
           <div className="mt-5">
-            <div className="relative mx-auto flex w-full items-center rounded-full border border-[#d6ddd1] bg-white shadow-sm transition-all duration-200 focus-within:border-[#164E2E] focus-within:ring-2 focus-within:ring-[#164E2E]/15">
+            <div className="relative mx-auto flex w-full items-center rounded-full border border-[#d6ddd1] bg-white shadow-sm transition-all duration-200 focus-within:border-[var(--color-brand-forest)] focus-within:ring-2 focus-within:ring-[var(--color-brand-forest)]/15">
               <div className="pointer-events-none pl-4.5 sm:pl-5 text-[#6c7d70]">
                 <Search size={19} />
               </div>
@@ -213,7 +213,7 @@ export default function SearchPage({
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 style={{ outline: 'none', border: 'none', boxShadow: 'none' }}
-                className="w-full bg-transparent py-3.5 pr-10 pl-3.5 text-xs sm:text-sm font-medium text-[#164E2E] placeholder-[#8d9a8e] outline-none"
+                className="w-full bg-transparent py-3.5 pr-10 pl-3.5 text-xs sm:text-sm font-medium text-[var(--color-brand-forest)] placeholder-[#8d9a8e] outline-none"
                 placeholder={
                   activeTab === 'product'
                     ? 'Search by product or brand name (e.g., Azota, Asar, Emaan)...'
@@ -226,7 +226,7 @@ export default function SearchPage({
                 <button
                   type="button"
                   onClick={handleClearSearch}
-                  className="mr-3 flex h-7 w-7 items-center justify-center rounded-full bg-[#f0f3ed] text-[#556658] transition-colors hover:bg-[#e1e7dc] hover:text-[#164E2E]"
+                  className="mr-3 flex h-7 w-7 items-center justify-center rounded-full bg-[#f0f3ed] text-[#556658] transition-colors hover:bg-[#e1e7dc] hover:text-[var(--color-brand-forest)]"
                   aria-label="Clear search input"
                 >
                   <X size={15} />
@@ -246,14 +246,14 @@ export default function SearchPage({
           <section aria-label="Product Search Results">
             {/* Initial State: Empty search query */}
             {!searchQuery.trim() && (
-              <div className="mx-auto my-8 max-w-xl rounded-3xl border border-[#e4e8dd] bg-white p-8 text-center shadow-sm sm:p-12">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#eef3eb] text-[#164E2E]">
+              <div className="mx-auto my-8 max-w-xl rounded-[var(--radius-card)] border border-[var(--color-brand-border)] bg-white p-8 text-center shadow-[var(--shadow-card-rest)] sm:p-12">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[var(--radius-card)] bg-[var(--color-brand-mint)] text-[var(--color-brand-ink)]">
                   <Package size={32} />
                 </div>
-                <h2 className="mt-4 text-base font-bold text-[#164E2E] sm:text-lg">
+                <h2 className="mt-4 text-[length:var(--type-card)] leading-[var(--type-card-lh)] font-bold text-[var(--color-brand-ink)] sm:text-[length:var(--type-title-lg)] sm:leading-[var(--type-title-lg-lh)]">
                   Type a product or brand name above to start searching.
                 </h2>
-                <p className="mt-1.5 text-xs text-[#637466] sm:text-sm">
+                <p className="mt-1.5 text-[length:var(--type-caption)] text-[var(--color-brand-muted)] sm:text-[length:var(--type-support)]">
                   Search across top-grade fertilizers, fungicides, insecticides, herbicides, and crop growth promoters.
                 </p>
               </div>
@@ -263,21 +263,21 @@ export default function SearchPage({
             {searchQuery.trim() && backendProducts && !isSearchingBackend && (
               <div>
                 {/* Result header */}
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e6ebe0] pb-4">
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-brand-border)] pb-4">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs sm:text-sm font-semibold text-[#164E2E]">
+                    <span className="text-[length:var(--type-caption)] sm:text-[length:var(--type-support)] font-semibold text-[var(--color-brand-ink)]">
                       {resultTotal}{' '}
                       {resultTotal === 1 ? 'Product found' : 'Products found'} for{' '}
-                      <span className="font-bold text-[#bd7b1d]">"{searchQuery}"</span>
+                      <span className="font-bold text-[var(--color-brand-ochre)]">"{searchQuery}"</span>
                     </span>
                     {isSearchingBackend && (
-                      <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#164E2E] border-t-transparent" title="Searching catalogue..." />
+                      <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--color-brand-ink)] border-t-transparent" title="Searching catalogue..." />
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={handleClearSearch}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#667a69] hover:text-[#164E2E]"
+                    className="inline-flex items-center gap-1.5 text-[length:var(--type-caption)] font-semibold text-[var(--color-brand-muted)] hover:text-[var(--color-brand-ink)]"
                   >
                     <X size={14} /> Clear filter
                   </button>
@@ -299,21 +299,21 @@ export default function SearchPage({
                   </div>
                 ) : (
                   /* No results empty state */
-                  <div className="my-10 rounded-3xl border border-[#e5e9de] bg-white p-8 text-center shadow-sm sm:p-12">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#fbebe8] text-[#9C412B]">
+                  <div className="my-10 rounded-[var(--radius-card)] border border-[var(--color-brand-border)] bg-white p-8 text-center shadow-[var(--shadow-card-rest)] sm:p-12">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[var(--radius-card)] bg-[var(--color-brand-error-bg)] text-[var(--color-brand-error)]">
                       <X size={28} />
                     </div>
-                    <h3 className="mt-4 text-base font-bold text-[#164E2E]">
+                    <h3 className="mt-4 text-[length:var(--type-card)] font-bold text-[var(--color-brand-ink)]">
                       No products found matching "{searchQuery}"
                     </h3>
-                    <p className="mx-auto mt-1.5 max-w-md text-xs text-[#637466] sm:text-sm">
+                    <p className="mx-auto mt-1.5 max-w-md text-[length:var(--type-caption)] text-[var(--color-brand-muted)] sm:text-[length:var(--type-support)]">
                       Try searching with different keywords, check for spelling, or switch to the Technical Directory to search by chemical active ingredient.
                     </p>
                     <div className="mt-6 flex flex-wrap justify-center gap-3">
                       <button
                         type="button"
                         onClick={handleClearSearch}
-                        className="rounded-xl border border-[#ccd5c5] bg-white px-4 py-2 text-xs font-semibold text-[#324536] hover:bg-[#f7f9f5]"
+                        className="rounded-[var(--radius-control)] border border-[var(--color-brand-border-input)] bg-white px-4 py-2 text-[length:var(--type-caption)] font-semibold text-[var(--color-brand-ink)] hover:bg-[var(--color-brand-mint-tint)]"
                       >
                         Clear Search
                       </button>
@@ -323,7 +323,7 @@ export default function SearchPage({
                           setActiveTab('technical')
                           setSearchParams({ tab: 'technical', q: searchQuery })
                         }}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#164E2E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#20693e]"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-brand-forest)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#20693e]"
                       >
                         <FlaskConical size={14} /> Search Technical Formulations
                       </button>
@@ -343,14 +343,14 @@ export default function SearchPage({
             {/* A to Z alphabet selector chips */}
             <div hidden={Boolean(searchQuery.trim())} className="mb-6 rounded-2xl border border-[#e2e7dc] bg-white p-3.5 shadow-sm sm:p-5">
               <div className="mb-2.5 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#164E2E]">
+                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-brand-forest)]">
                   <Layers size={14} /> Browse Catalog Products A–Z
                 </span>
                 {selectedLetter && (
                   <button
                     type="button"
                     onClick={() => setSelectedLetter(null)}
-                    className="text-xs font-semibold text-[#8b988c] hover:text-[#164E2E]"
+                    className="text-xs font-semibold text-[#8b988c] hover:text-[var(--color-brand-forest)]"
                   >
                     Clear Letter Filter
                   </button>
@@ -364,8 +364,8 @@ export default function SearchPage({
                   onClick={() => setSelectedLetter(null)}
                   className={`flex h-9 min-w-[36px] items-center justify-center rounded-xl px-2.5 text-xs font-bold transition-all ${
                     selectedLetter === null && !searchQuery.trim()
-                      ? 'bg-[#164E2E] text-white shadow-sm'
-                      : 'bg-[#f4f6f1] text-[#4b5b4e] hover:bg-[#e4ebd0] hover:text-[#164E2E]'
+                      ? 'bg-[var(--color-brand-forest)] text-white shadow-sm'
+                      : 'bg-[#f4f6f1] text-[#4b5b4e] hover:bg-[#e4ebd0] hover:text-[var(--color-brand-forest)]'
                   }`}
                 >
                   All
@@ -381,8 +381,8 @@ export default function SearchPage({
                       onClick={() => setSelectedLetter(isSelected ? null : letter)}
                       className={`relative flex h-9 min-w-[36px] items-center justify-center rounded-xl px-2 text-xs font-bold transition-all ${
                         isSelected
-                          ? 'bg-[#164E2E] text-white shadow-sm ring-2 ring-[#164E2E]/20 scale-105'
-                          : 'bg-[#f0f3eb] text-[#2c3d2f] hover:bg-[#e0e8db] hover:text-[#164E2E]'
+                          ? 'bg-[var(--color-brand-forest)] text-white shadow-sm ring-2 ring-[var(--color-brand-forest)]/20 scale-105'
+                          : 'bg-[#f0f3eb] text-[#2c3d2f] hover:bg-[#e0e8db] hover:text-[var(--color-brand-forest)]'
                       }`}
                       title={`Letter ${letter}`}
                     >
@@ -397,8 +397,8 @@ export default function SearchPage({
                   onClick={() => setSelectedLetter(selectedLetter === '#' ? null : '#')}
                   className={`relative flex h-9 min-w-[36px] items-center justify-center rounded-xl px-2 text-xs font-bold transition-all ${
                     selectedLetter === '#'
-                      ? 'bg-[#164E2E] text-white shadow-sm ring-2 ring-[#164E2E]/20 scale-105'
-                      : 'bg-[#f0f3eb] text-[#2c3d2f] hover:bg-[#e0e8db] hover:text-[#164E2E]'
+                      ? 'bg-[var(--color-brand-forest)] text-white shadow-sm ring-2 ring-[var(--color-brand-forest)]/20 scale-105'
+                      : 'bg-[#f0f3eb] text-[#2c3d2f] hover:bg-[#e0e8db] hover:text-[var(--color-brand-forest)]'
                   }`}
                   title="Formulations starting with numbers"
                 >
@@ -411,14 +411,14 @@ export default function SearchPage({
 
             {/* Initial State: When no letter is chosen and search input is blank */}
             {!selectedLetter && !searchQuery.trim() && (
-              <div className="mx-auto my-8 max-w-xl rounded-3xl border border-[#e4e8dd] bg-white p-8 text-center shadow-sm sm:p-12">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#eef3eb] text-[#164E2E]">
+              <div className="mx-auto my-8 max-w-xl rounded-[var(--radius-card)] border border-[var(--color-brand-border)] bg-white p-8 text-center shadow-[var(--shadow-card-rest)] sm:p-12">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[var(--radius-card)] bg-[var(--color-brand-mint)] text-[var(--color-brand-ink)]">
                   <FlaskConical size={32} />
                 </div>
-                <h2 className="mt-4 text-base font-bold text-[#164E2E] sm:text-lg">
+                <h2 className="mt-4 text-[length:var(--type-card)] leading-[var(--type-card-lh)] font-bold text-[var(--color-brand-ink)] sm:text-[length:var(--type-title-lg)] sm:leading-[var(--type-title-lg-lh)]">
                   Select a letter above or type an active ingredient to explore technical formulations.
                 </h2>
-                <p className="mt-1.5 text-xs text-[#637466] sm:text-sm">
+                <p className="mt-1.5 text-[length:var(--type-caption)] text-[var(--color-brand-muted)] sm:text-[length:var(--type-support)]">
                   Search the published product catalog by product name, brand, or active ingredient details provided by the backend.
                 </p>
               </div>
@@ -427,11 +427,11 @@ export default function SearchPage({
             {(searchQuery.trim() ? backendProducts && !isSearchingBackend : selectedLetter) && (
               <div>
                 {searchQuery.trim() && (
-                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e6ebe0] pb-4">
-                    <span className="text-xs font-semibold text-[#164E2E] sm:text-sm">
+                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-brand-border)] pb-4">
+                    <span className="text-[length:var(--type-caption)] font-semibold text-[var(--color-brand-ink)] sm:text-[length:var(--type-support)]">
                       {resultTotal} catalog {resultTotal === 1 ? 'product' : 'products'} matching “{searchQuery}”
                     </span>
-                    {isSearchingBackend && <span className="text-xs text-[#637466]">Searching catalog…</span>}
+                    {isSearchingBackend && <span className="text-[length:var(--type-caption)] text-[var(--color-brand-muted)]">Searching catalog…</span>}
                   </div>
                 )}
                 {filteredFormulations.length ? (
@@ -448,11 +448,11 @@ export default function SearchPage({
                     ))}
                   </div>
                 ) : (
-                  <div className="my-10 rounded-3xl border border-[#e5e9de] bg-white p-8 text-center shadow-sm sm:p-12">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#fbebe8] text-[#9C412B]"><X size={28} /></div>
-                    <h3 className="mt-4 text-base font-bold text-[#164E2E]">No catalog products found{searchQuery ? ` matching “${searchQuery}”` : ` under letter “${selectedLetter}”`}</h3>
-                    <p className="mx-auto mt-1.5 max-w-md text-xs text-[#637466] sm:text-sm">Results come from currently published product data. Ask the product team to add structured technical, crop, or dosage fields to the backend when those details need dedicated search.</p>
-                    <button type="button" onClick={() => { handleClearSearch(); setSelectedLetter(null) }} className="mt-5 rounded-xl border border-[#ccd5c5] bg-white px-4 py-2 text-xs font-semibold text-[#324536] hover:bg-[#f7f9f5]">Reset search</button>
+                  <div className="my-10 rounded-[var(--radius-card)] border border-[var(--color-brand-border)] bg-white p-8 text-center shadow-[var(--shadow-card-rest)] sm:p-12">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[var(--radius-card)] bg-[var(--color-brand-error-bg)] text-[var(--color-brand-error)]"><X size={28} /></div>
+                    <h3 className="mt-4 text-[length:var(--type-card)] font-bold text-[var(--color-brand-ink)]">No catalog products found{searchQuery ? ` matching “${searchQuery}”` : ` under letter “${selectedLetter}”`}</h3>
+                    <p className="mx-auto mt-1.5 max-w-md text-[length:var(--type-caption)] text-[var(--color-brand-muted)] sm:text-[length:var(--type-support)]">Results come from currently published product data. Ask the product team to add structured technical, crop, or dosage fields to the backend when those details need dedicated search.</p>
+                    <button type="button" onClick={() => { handleClearSearch(); setSelectedLetter(null) }} className="mt-5 rounded-[var(--radius-control)] border border-[var(--color-brand-border-input)] bg-white px-4 py-2 text-[length:var(--type-caption)] font-semibold text-[var(--color-brand-ink)] hover:bg-[var(--color-brand-mint-tint)]">Reset search</button>
                   </div>
                 )}
               </div>

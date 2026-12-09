@@ -125,6 +125,7 @@ export const storefrontApi = {
   getProducts: getStoreProducts,
   getProduct: getStoreProduct,
   getProductsByCategory: getStoreProductsByCategory,
+  getHomeSections: (signal) => api.get('/api/storefront/home-sections', { signal }),
   getCategories: async () => extractCategories(await api.get('/api/categories')),
   getCategory: async (idOrSlug) => extractCategory(await api.get(`/api/categories/${encodeURIComponent(idOrSlug)}`)),
   getCollections: async () => extractCollections(await api.get('/api/collections')),

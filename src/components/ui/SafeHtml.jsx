@@ -1,4 +1,5 @@
 import { createElement, Fragment } from 'react'
+import { Link } from 'react-router-dom'
 
 const allowedTags = new Set([
   'a', 'b', 'blockquote', 'br', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'hr',
@@ -29,12 +30,17 @@ function renderNode(node, key, parentTag = '') {
 
   const props = { key }
   if (tag === 'a') {
-    const href = node.getAttribute('href') || ''
+    const href = (node.getAttribute('href') || '').trim()
     if (/^https?:\/\//i.test(href)) {
       props.href = href
       props.target = '_blank'
       props.rel = 'noopener noreferrer'
+      return createElement('a', props, ...children)
     }
+    if (/^\/(?!\/)/.test(href)) {
+      return createElement(Link, { key, to: href }, ...children)
+    }
+    return createElement(Fragment, { key }, ...children)
   } else if (tag === 'th' || tag === 'td') {
     const colSpan = node.getAttribute('colspan')
     const rowSpan = node.getAttribute('rowspan')
@@ -45,11 +51,21 @@ function renderNode(node, key, parentTag = '') {
 }
 
 export default function SafeHtml({ html = '', className = '' }) {
+  const raw = String(html || '')
   if (typeof DOMParser === 'undefined') {
-    return <div className={className}>{String(html).replace(/<[^>]*>/g, ' ')}</div>
+    return <div className={className}>{raw.replace(/<[^>]*>/g, ' ')}</div>
   }
+  const hasBlockTags = /<(?:p|div|h[1-6]|ul|ol|li|table|blockquote|pre|hr|br)\b/i.test(raw)
+  const normalizedHtml = hasBlockTags
+    ? raw
+    : raw
+        .split(/\n{2,}/)
+        .map((block) => block.trim())
+        .filter(Boolean)
+        .map((block) => `<p>${block.replace(/\n/g, '<br />')}</p>`)
+        .join('')
 
-  const parsed = new DOMParser().parseFromString(String(html), 'text/html')
+  const parsed = new DOMParser().parseFromString(normalizedHtml, 'text/html')
   const content = Array.from(parsed.body.childNodes)
     .map((node, index) => renderNode(node, `html-${index}`))
     .filter((node) => node !== null && node !== undefined && node !== '')

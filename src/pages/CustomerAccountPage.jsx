@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { User, MapPin, Package, LogOut, Plus, Trash2, Pencil, CheckCircle2, AlertCircle } from 'lucide-react'
 import { customerApi } from '../lib/customerApi'
 import { getCustomerFromResponse, getOrdersFromResponse } from '../lib/customerAdapters'
@@ -29,6 +29,8 @@ const profileForm = (customer) => ({
 
 export default function CustomerAccountPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const returnTo = location.state?.from
   const session = getCustomerSession()
   const sessionId = String(session?.customer?._id || session?.customer?.id || '')
   const signedIn = Boolean(session?.token)
@@ -49,6 +51,11 @@ export default function CustomerAccountPage() {
   const [ordersError, setOrdersError] = useState('')
   const [confirmation, setConfirmation] = useState(null)
   const confirmationRef = useRef(null)
+
+  function returnToPendingCheckoutIfReady(nextCustomer) {
+    if (nextCustomer?.isProfileComplete !== true || returnTo?.pathname !== '/checkout') return
+    navigate({ pathname: returnTo.pathname, search: returnTo.search || '' }, { state: returnTo.state, replace: true })
+  }
 
   useEffect(() => {
     const dialog = confirmationRef.current
@@ -126,15 +133,15 @@ export default function CustomerAccountPage() {
     return (
       <main className="section-shell py-16">
         <div className="mx-auto max-w-md rounded-2xl border border-[#e7e9df] bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#eef1e8] text-[#253b2b]">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#eef1e8] text-[var(--color-brand-ink)]">
             <User size={28} />
           </div>
-          <h1 className="text-2xl font-bold text-[#253b2b]">Customer Account</h1>
-          <p className="my-4 text-sm text-[#68798b]">
+          <h1 className="text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">Customer Account</h1>
+          <p className="my-4 text-sm text-[#4b5c56]">
             Sign in to view your profile, manage saved delivery addresses, and track your agricultural orders.
           </p>
           <Link
-            className="customer-account-sign-in inline-flex items-center justify-center rounded-xl bg-[#203f2e] px-6 py-2.5 font-semibold transition-colors hover:bg-[#2b533d]"
+            className="customer-account-sign-in inline-flex items-center justify-center rounded-xl bg-[var(--color-brand-ink)] px-6 py-2.5 font-semibold transition-colors hover:bg-[#2b533d]"
             to="/login"
           >
             Go to customer sign in
@@ -171,6 +178,7 @@ export default function CustomerAccountPage() {
       if (!commitCustomer(next)) throw new Error('Could not synchronize your saved profile.')
       setForm(profileForm(next))
       setNotice('Profile details saved successfully.')
+      returnToPendingCheckoutIfReady(next)
     } catch (requestError) {
       setError(requestError.message || 'Could not update your profile.')
     } finally {
@@ -218,6 +226,7 @@ export default function CustomerAccountPage() {
       setAddress(blankAddress)
       setEditingAddressId('')
       setNotice(editingAddressId ? 'Address updated successfully.' : 'New address saved to your address book.')
+      returnToPendingCheckoutIfReady(next)
     } catch (requestError) {
       setError(requestError.message || 'Could not save this address.')
     } finally {
@@ -253,6 +262,7 @@ export default function CustomerAccountPage() {
       const next = getCustomerFromResponse(response)
       if (!commitCustomer(next)) throw new Error('Could not synchronize the default address. Reload your profile before trying again.')
       setNotice('Default delivery address updated.')
+      returnToPendingCheckoutIfReady(next)
     } catch (requestError) {
       setError(requestError.message || 'Could not change the default address.')
     } finally {
@@ -291,10 +301,10 @@ export default function CustomerAccountPage() {
         {/* Header with greeting and sign out */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#e7e9df] pb-5">
           <div>
-            <h1 className="text-2xl font-bold text-[#203f2e] sm:text-3xl">
+            <h1 className="text-[length:var(--type-section)] leading-[var(--type-section-lh)] tracking-[var(--type-section-ls)] font-bold text-[var(--color-brand-ink)]">
               Welcome, {customer?.firstName || customer?.name || 'Farmer'}
             </h1>
-            <p className="text-sm text-[#68798b]">
+            <p className="text-sm text-[#4b5c56]">
               Manage your personal information, address book, and recent orders.
             </p>
           </div>
@@ -315,8 +325,8 @@ export default function CustomerAccountPage() {
         </div>
 
         {loading && (
-          <div className="mb-6 flex items-center gap-2 rounded-xl bg-white p-4 text-sm text-[#68798b] shadow-sm" role="status">
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#203f2e] border-t-transparent" />
+          <div className="mb-6 flex items-center gap-2 rounded-xl bg-white p-4 text-sm text-[#4b5c56] shadow-sm" role="status">
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-brand-ink)] border-t-transparent" />
             Loading customer details…
           </div>
         )}
@@ -349,15 +359,15 @@ export default function CustomerAccountPage() {
             {/* Profile Section */}
             <section className="rounded-2xl border border-[#e7e9df] bg-white p-5 sm:p-7 shadow-sm">
               <div className="mb-5 flex items-center gap-2 border-b border-[#f1f3ed] pb-3">
-                <User size={20} className="text-[#203f2e]" />
-                <h2 className="text-lg font-bold text-[#203f2e]">Personal Information</h2>
+                <User size={20} className="text-[var(--color-brand-ink)]" />
+                <h2 className="text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">Personal Information</h2>
               </div>
               <form className="grid gap-4" onSubmit={saveProfile}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#546857]">
                     First name
                     <input
-                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2.5 text-sm font-normal text-[#203f2e] focus:border-[#203f2e] focus:bg-white focus:outline-none"
+                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2.5 text-sm font-normal text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:bg-white focus:outline-none"
                       type="text"
                       required
                       maxLength={80}
@@ -368,7 +378,7 @@ export default function CustomerAccountPage() {
                   <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#546857]">
                     Last name
                     <input
-                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2.5 text-sm font-normal text-[#203f2e] focus:border-[#203f2e] focus:bg-white focus:outline-none"
+                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2.5 text-sm font-normal text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:bg-white focus:outline-none"
                       type="text"
                       required
                       maxLength={80}
@@ -380,7 +390,7 @@ export default function CustomerAccountPage() {
                 <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#546857]">
                   Email address
                   <input
-                    className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2.5 text-sm font-normal text-[#203f2e] focus:border-[#203f2e] focus:bg-white focus:outline-none"
+                    className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2.5 text-sm font-normal text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:bg-white focus:outline-none"
                     type="email"
                     maxLength={254}
                     value={form.email}
@@ -396,13 +406,13 @@ export default function CustomerAccountPage() {
                 </label>
                 {customer.email && <p className="text-xs text-[#546857]">Email {customer.isEmailVerified ? 'verified' : 'not verified'}</p>}
                 <div className="rounded-xl bg-[#f7f8f4] p-3 text-xs text-[#546857]">
-                  <span className="font-semibold uppercase tracking-wider text-[#203f2e]">Registered Mobile:</span>{' '}
-                  <span className="font-medium text-[#203f2e]">{customer.phone || '—'}</span>{customer.phone && (customer.isPhoneVerified ? ' · Verified' : ' · Not verified')}
+                  <span className="font-semibold uppercase tracking-wider text-[var(--color-brand-ink)]">Registered Mobile:</span>{' '}
+                  <span className="font-medium text-[var(--color-brand-ink)]">{customer.phone || '—'}</span>{customer.phone && (customer.isPhoneVerified ? ' · Verified' : ' · Not verified')}
                 </div>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="mt-1 inline-flex items-center justify-center rounded-xl bg-[#203f2e] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2b533d] disabled:opacity-50"
+                  className="mt-1 inline-flex items-center justify-center rounded-xl bg-[var(--color-brand-ink)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2b533d] disabled:opacity-50"
                 >
                   {saving ? 'Saving changes…' : 'Save profile'}
                 </button>
@@ -413,10 +423,10 @@ export default function CustomerAccountPage() {
             <section className="rounded-2xl border border-[#e7e9df] bg-white p-5 sm:p-7 shadow-sm">
               <div className="mb-5 flex items-center justify-between border-b border-[#f1f3ed] pb-3">
                 <div className="flex items-center gap-2">
-                  <MapPin size={20} className="text-[#203f2e]" />
-                  <h2 className="text-lg font-bold text-[#203f2e]">Saved Addresses</h2>
+                  <MapPin size={20} className="text-[var(--color-brand-ink)]" />
+                  <h2 className="text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">Saved Addresses</h2>
                 </div>
-                <span className="rounded-full bg-[#eef1e8] px-2.5 py-0.5 text-xs font-bold text-[#203f2e]">
+                <span className="rounded-full bg-[#eef1e8] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-ink)]">
                   {addresses.length}
                 </span>
               </div>
@@ -429,10 +439,10 @@ export default function CustomerAccountPage() {
                       className="flex items-start justify-between gap-3 rounded-xl border border-[#e8ece3] bg-[#fafbf9] p-3.5 text-sm"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-[#203f2e]">
+                        <p className="font-semibold text-[var(--color-brand-ink)]">
                           {item.name || 'Delivery address'}
                           {item.isDefault && (
-                            <span className="ml-2 rounded bg-[#203f2e] px-1.5 py-0.5 text-[10px] font-bold text-white uppercase">
+                            <span className="ml-2 rounded bg-[var(--color-brand-ink)] px-1.5 py-0.5 text-[10px] font-bold text-white uppercase">
                               Default
                             </span>
                           )}
@@ -449,14 +459,14 @@ export default function CustomerAccountPage() {
                           <button
                             type="button"
                             disabled={saving}
-                            className="text-[11px] font-semibold text-[#203f2e] underline underline-offset-2 disabled:opacity-50"
+                            className="text-[11px] font-semibold text-[var(--color-brand-ink)] underline underline-offset-2 disabled:opacity-50"
                             onClick={() => makeDefaultAddress(item._id || item.id)}
                           >Set as default</button>
                         )}
                         <button
                           type="button"
                           disabled={saving}
-                          className="p-1 text-[#203f2e] transition-colors hover:text-[#42664d]"
+                          className="p-1 text-[var(--color-brand-ink)] transition-colors hover:text-[#42664d]"
                           title="Edit address"
                           aria-label={`Edit ${item.name || 'delivery'} address`}
                           onClick={() => editAddress(item)}
@@ -478,12 +488,12 @@ export default function CustomerAccountPage() {
                   ))}
                 </div>
               ) : (
-                <p className="mb-4 text-xs text-[#68798b]">No saved delivery addresses found.</p>
+                <p className="mb-4 text-xs text-[#4b5c56]">No saved delivery addresses found.</p>
               )}
 
               {/* Add / Edit Address Form */}
               <form onSubmit={addAddress} className="border-t border-[#f1f3ed] pt-4">
-                <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#203f2e]">
+                <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--color-brand-ink)]">
                   {editingAddressId ? 'Edit Delivery Address' : 'Add New Delivery Address'}
                 </h3>
                 <div className="grid gap-3">
@@ -494,7 +504,7 @@ export default function CustomerAccountPage() {
                       required
                       autoComplete="shipping given-name"
                       maxLength={80}
-                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[#203f2e] focus:border-[#203f2e] focus:bg-white focus:outline-none"
+                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:bg-white focus:outline-none"
                       value={address.firstName}
                       onChange={(e) => setAddress({ ...address, firstName: e.target.value })}
                     />
@@ -513,7 +523,7 @@ export default function CustomerAccountPage() {
                       type="tel"
                       inputMode="tel"
                       maxLength={16}
-                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[#203f2e] focus:border-[#203f2e] focus:bg-white focus:outline-none"
+                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:bg-white focus:outline-none"
                       value={address.phone}
                       onChange={(e) => setAddress({ ...address, phone: e.target.value })}
                     />
@@ -531,7 +541,7 @@ export default function CustomerAccountPage() {
                     required
                     maxLength={255}
                     placeholder="Address Line 1 (Street / Village / Area)*"
-                    className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[#203f2e] focus:border-[#203f2e] focus:bg-white focus:outline-none"
+                    className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:bg-white focus:outline-none"
                     value={address.address1}
                     onChange={(e) => setAddress({ ...address, address1: e.target.value })}
                   />
@@ -539,7 +549,7 @@ export default function CustomerAccountPage() {
                     aria-label="Landmark / Tehsil"
                     maxLength={255}
                     placeholder="Address Line 2 (Landmark / Tehsil)"
-                    className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[#203f2e] focus:border-[#203f2e] focus:bg-white focus:outline-none"
+                    className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:bg-white focus:outline-none"
                     value={address.address2}
                     onChange={(e) => setAddress({ ...address, address2: e.target.value })}
                   />
@@ -549,7 +559,7 @@ export default function CustomerAccountPage() {
                       required
                       maxLength={120}
                       placeholder="City*"
-                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[#203f2e] focus:border-[#203f2e] focus:bg-white focus:outline-none"
+                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:bg-white focus:outline-none"
                       value={address.city}
                       onChange={(e) => setAddress({ ...address, city: e.target.value })}
                     />
@@ -558,7 +568,7 @@ export default function CustomerAccountPage() {
                       required
                       maxLength={120}
                       placeholder="State*"
-                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[#203f2e] focus:border-[#203f2e] focus:bg-white focus:outline-none"
+                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:bg-white focus:outline-none"
                       value={address.state}
                       onChange={(e) => setAddress({ ...address, state: e.target.value })}
                     />
@@ -569,7 +579,7 @@ export default function CustomerAccountPage() {
                       placeholder="PIN code*"
                       maxLength={6}
                       inputMode="numeric"
-                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[#203f2e] focus:border-[#203f2e] focus:bg-white focus:outline-none"
+                      className="rounded-xl border border-[#d6dacb] bg-[#fafbf9] px-3.5 py-2 text-xs font-normal text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:bg-white focus:outline-none"
                       value={address.pincode}
                       onChange={(e) => setAddress({ ...address, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
                     />
@@ -584,14 +594,14 @@ export default function CustomerAccountPage() {
                       type="checkbox"
                       checked={address.isDefault}
                       onChange={(e) => setAddress({ ...address, isDefault: e.target.checked })}
-                      className="rounded border-[#d6dacb] text-[#203f2e]"
+                      className="rounded border-[#d6dacb] text-[var(--color-brand-ink)]"
                     />
                     Set as default delivery address
                   </label>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="mt-1 inline-flex items-center justify-center gap-1 rounded-xl border border-[#203f2e] bg-transparent px-4 py-2 text-xs font-semibold text-[#203f2e] transition-colors hover:bg-[#eef1e8] disabled:opacity-50"
+                    className="mt-1 inline-flex items-center justify-center gap-1 rounded-xl border border-[var(--color-brand-ink)] bg-transparent px-4 py-2 text-xs font-semibold text-[var(--color-brand-ink)] transition-colors hover:bg-[#eef1e8] disabled:opacity-50"
                   >
                     <Plus size={14} />
                     {editingAddressId ? 'Save address changes' : 'Add address'}
@@ -613,10 +623,10 @@ export default function CustomerAccountPage() {
         <section className="mt-8 rounded-2xl border border-[#e7e9df] bg-white p-5 sm:p-7 shadow-sm">
           <div className="mb-5 flex items-center justify-between border-b border-[#f1f3ed] pb-3">
             <div className="flex items-center gap-2">
-              <Package size={20} className="text-[#203f2e]" />
-              <h2 className="text-lg font-bold text-[#203f2e]">Your Orders</h2>
+              <Package size={20} className="text-[var(--color-brand-ink)]" />
+              <h2 className="text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">Your Orders</h2>
             </div>
-            <span className="rounded-full bg-[#eef1e8] px-2.5 py-0.5 text-xs font-bold text-[#203f2e]">
+            <span className="rounded-full bg-[#eef1e8] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-ink)]">
               {ordersTotal}
             </span>
           </div>
@@ -635,7 +645,7 @@ export default function CustomerAccountPage() {
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-[#203f2e]">
+                        <span className="font-bold text-[var(--color-brand-ink)]">
                           {order.name || `Order #${String(order._id).slice(-8)}`}
                         </span>
                         <span
@@ -650,20 +660,20 @@ export default function CustomerAccountPage() {
                           {order.status || 'Pending'}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-[#68798b]">
+                      <p className="mt-1 text-xs text-[#4b5c56]">
                         Placed on {order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
                       </p>
                     </div>
 
                     <div className="flex items-center justify-between gap-6 sm:justify-end">
                       <div className="text-right">
-                        <p className="text-xs text-[#68798b]">Order Total</p>
-                        <p className="font-bold text-[#203f2e]">{formatPrice(order.total || 0)}</p>
+                        <p className="text-xs text-[#4b5c56]">Order Total</p>
+                        <p className="font-bold text-[var(--color-brand-ink)]">{formatPrice(order.total || 0)}</p>
                       </div>
 
                       <div className="flex items-center gap-3">
                         <Link
-                          className="rounded-lg bg-white border border-[#d6dacb] px-3 py-1.5 text-xs font-semibold text-[#203f2e] transition-colors hover:bg-[#eef1e8]"
+                          className="rounded-lg bg-white border border-[#d6dacb] px-3 py-1.5 text-xs font-semibold text-[var(--color-brand-ink)] transition-colors hover:bg-[#eef1e8]"
                           to={`/orders/${encodeURIComponent(order._id || order.name)}`}
                         >
                           Details
@@ -675,7 +685,7 @@ export default function CustomerAccountPage() {
               })}
             </div>
           ) : (
-            <p className="text-xs text-[#68798b]">
+            <p className="text-xs text-[#4b5c56]">
               {loading ? 'Fetching your past orders…' : 'You have not placed any orders yet.'}
             </p>
           )}
@@ -685,14 +695,14 @@ export default function CustomerAccountPage() {
                 type="button"
                 onClick={() => setOrdersPage((page) => Math.max(1, page - 1))}
                 disabled={loading || ordersPage <= 1}
-                className="rounded-lg border border-[#d6dacb] bg-white px-3 py-2 text-sm font-semibold text-[#203f2e] disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg border border-[#d6dacb] bg-white px-3 py-2 text-sm font-semibold text-[var(--color-brand-ink)] disabled:cursor-not-allowed disabled:opacity-50"
               >Previous</button>
-              <span className="text-sm text-[#68798b]" aria-live="polite">Page {ordersPage} of {ordersPages}</span>
+              <span className="text-sm text-[#4b5c56]" aria-live="polite">Page {ordersPage} of {ordersPages}</span>
               <button
                 type="button"
                 onClick={() => setOrdersPage((page) => Math.min(ordersPages, page + 1))}
                 disabled={loading || ordersPage >= ordersPages}
-                className="rounded-lg border border-[#d6dacb] bg-white px-3 py-2 text-sm font-semibold text-[#203f2e] disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg border border-[#d6dacb] bg-white px-3 py-2 text-sm font-semibold text-[var(--color-brand-ink)] disabled:cursor-not-allowed disabled:opacity-50"
               >Next</button>
             </nav>
           )}
@@ -700,7 +710,7 @@ export default function CustomerAccountPage() {
       </div>
       <dialog ref={confirmationRef} aria-labelledby="account-confirmation-title" aria-describedby="account-confirmation-description"
         onClose={() => setConfirmation(null)}
-        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[#e7e9df] bg-white p-5 text-[#203f2e] shadow-xl backdrop:bg-black/40 sm:p-6">
+        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[#e7e9df] bg-white p-5 text-[var(--color-brand-ink)] shadow-xl backdrop:bg-black/40 sm:p-6">
         <h2 id="account-confirmation-title" className="text-lg font-bold">
           {confirmation?.type === 'logout-all' ? 'Sign out on all devices?' : 'Remove delivery address?'}
         </h2>

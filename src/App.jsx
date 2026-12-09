@@ -20,6 +20,7 @@ import AboutPage from "./pages/AboutPage";
 import PoliciesPage from "./pages/PoliciesPage";
 import { storefrontApi } from "./lib/storefrontApi";
 import { setCategoryLookup } from "./lib/catalogAdapter";
+import { buildCatalogNavigation } from "./lib/catalogNavigation";
 import CheckoutPage from "./pages/CheckoutPage";
 import CustomerAccountPage from "./pages/CustomerAccountPage";
 import OrderDetailPage from "./pages/OrderDetailPage";
@@ -112,6 +113,8 @@ function App() {
   const [homeBanners, setHomeBanners] = useState([]);
   const [categoryBanners, setCategoryBanners] = useState([]);
   const [exclusiveBanners, setExclusiveBanners] = useState([]);
+  const [promotionalBanners, setPromotionalBanners] = useState([]);
+  const [homeFooterBanners, setHomeFooterBanners] = useState([]);
   const [blogPosts, setBlogPosts] = useState([]);
   const [blogsLoading, setBlogsLoading] = useState(true);
   const [blogError, setBlogError] = useState('');
@@ -232,7 +235,9 @@ function App() {
       storefrontApi.getBanners("home"),
       storefrontApi.getBanners("category"),
       storefrontApi.getBanners("exclusive"),
-    ]).then(([categoryResult, collectionResult, homeResult, categoryBannerResult, exclusiveResult]) => {
+      storefrontApi.getBanners("promotional"),
+      storefrontApi.getBanners("PROMOTIONAL_HOME_FOOTER"),
+    ]).then(([categoryResult, collectionResult, homeResult, categoryBannerResult, exclusiveResult, promotionalResult, homeFooterResult]) => {
       if (!isCurrent) return;
       if (categoryResult.status === "fulfilled") {
         setCategoryLookup(categoryResult.value);
@@ -246,7 +251,9 @@ function App() {
       if (homeResult.status === "fulfilled") setHomeBanners(homeResult.value);
       if (exclusiveResult.status === "fulfilled") setExclusiveBanners(exclusiveResult.value);
       if (categoryBannerResult.status === "fulfilled") setCategoryBanners(categoryBannerResult.value);
-      if ([categoryResult, collectionResult, homeResult, categoryBannerResult, exclusiveResult].some((result) => result.status === "rejected")) {
+      if (promotionalResult.status === "fulfilled") setPromotionalBanners(promotionalResult.value);
+      if (homeFooterResult.status === "fulfilled") setHomeFooterBanners(homeFooterResult.value);
+      if ([categoryResult, collectionResult, homeResult, categoryBannerResult, exclusiveResult, promotionalResult, homeFooterResult].some((result) => result.status === "rejected")) {
         setCatalogMetadataError("Some category, collection, or banner data could not be loaded.");
       }
     }).finally(() => { if (isCurrent) setCatalogMetadataLoading(false); });
@@ -344,6 +351,11 @@ function App() {
 
   function openBanner(banner) {
     if (!banner) return;
+    const externalUrl = String(banner.externalUrl || '').trim();
+    if (/^https:\/\//i.test(externalUrl)) {
+      window.open(externalUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
     const target = encodeURIComponent(banner.linkValue || "");
     if (banner.linkType === "product" && target) navigate(`/products/${target}`);
     else if (banner.linkType === "category" && target) navigate(`/categories/${target}`);
@@ -360,7 +372,7 @@ function App() {
     );
 
   return (
-    <div className="min-h-screen [overflow-x:clip] bg-[#fbfaf6] text-[#68798b]">
+    <div className="min-h-screen [overflow-x:clip] bg-[#fbfaf6] text-[#4b5c56]">
       <RouteScrollManager />
       <SiteHeader
         searchInput={searchInput}
@@ -377,25 +389,7 @@ function App() {
         setCartOpen={setCartOpen}
         mobileNavOpen={mobileNavOpen}
         setMobileNavOpen={setMobileNavOpen}
-        navGroups={[
-          ...categories.map((category) => ({
-            label: category.name,
-            items: [
-              { label: `All ${category.name}`, path: `/categories/${encodeURIComponent(category.slug)}` },
-              ...category.subCategories.map((child) => ({
-                label: child.name,
-                path: `/categories/${encodeURIComponent(child.id)}`,
-              })),
-            ],
-          })),
-          ...(collections.length ? [{
-            label: "Collections",
-            items: collections.map((collection) => ({
-              label: collection.name,
-              path: `/collections/${encodeURIComponent(collection.slug)}`,
-            })),
-          }] : []),
-        ]}
+        navGroups={buildCatalogNavigation(categories, collections)}
         cropNames={cropNames}
         toggleNavMenu={toggleNavMenu}
         toggleCropMenu={toggleCropMenu}
@@ -419,6 +413,8 @@ function App() {
               collections={collections}
               banners={homeBanners}
               exclusiveBanners={exclusiveBanners}
+              promotionalBanners={promotionalBanners}
+              homeFooterBanners={homeFooterBanners}
               onOpenBanner={openBanner}
               blogPosts={blogPosts}
               blogError={blogError}
@@ -478,7 +474,7 @@ function App() {
           }
         />
         <Route path="/wishlist" element={<WishlistPage state={wishlistState} onAddToCart={addToCart} cartLoading={cartLoading} />} />
-        <Route path="/products/:slug" element={<ProductDetailPage key={location.pathname} products={products} categories={categories} wishlist={wishlist} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />} />
+          <Route path="/products/:slug" element={<ProductDetailPage key={location.pathname} products={products} categories={categories} collections={collections} wishlist={wishlist} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} onBuyNow={(buyNowItem) => navigate('/checkout?mode=buy-now', { state: { buyNowItem } })} />} />
         <Route path="/search" element={<SearchPage products={products} wishlist={wishlist} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />} />
         <Route path="/technical-search" element={<SearchPage products={products} wishlist={wishlist} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />} />
         <Route path="/blogs" element={<BlogListingPage />} />

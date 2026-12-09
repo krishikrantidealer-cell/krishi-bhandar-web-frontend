@@ -51,13 +51,14 @@ a.product-visual {
   min-height: 38px;
   max-height: 38px;
   box-sizing: border-box;
-  padding: 0 10px;
-  border: 1px solid #d1d5db;
-  border-radius: var(--radius-card, 14px);
+  padding: 0 14px;
+  border: 1px solid #c8d3ca;
+  border-radius: 9999px;
   background: #ffffff;
   color: #1f2937;
-  font-size: 13px;
+  font-size: var(--type-label-lg, 13px);
   font-weight: 600;
+  line-height: var(--type-label-lg-lh, 17px);
   cursor: pointer;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
   text-align: left;
@@ -82,7 +83,7 @@ a.product-visual {
   flex: 1;
   text-align: left;
   color: #1f2937;
-  font-size: 13px !important;
+  font-size: var(--type-label-lg, 13px) !important;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -170,8 +171,9 @@ a.product-visual {
   gap: 8px;
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--type-label-lg, 13px);
   font-weight: 500;
+  line-height: var(--type-label-lg-lh, 17px);
   color: #1f2937;
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease;
@@ -219,13 +221,14 @@ a.product-visual {
   max-height: 38px;
   box-sizing: border-box;
   margin-top: 6px;
-  padding: 0 10px;
-  border: 1px solid #d1d5db;
-  border-radius: var(--radius-card, 14px);
+  padding: 0 14px;
+  border: 1px solid #c8d3ca;
+  border-radius: 9999px;
   background: #ffffff;
   color: #1f2937;
-  font-size: 13px;
+  font-size: var(--type-label-lg, 13px);
   font-weight: 600;
+  line-height: var(--type-label-lg-lh, 17px);
   cursor: pointer;
   overflow: hidden;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -278,7 +281,7 @@ a.product-visual {
   flex: 1;
   text-align: left;
   color: #1f2937;
-  font-size: 13px !important;
+  font-size: var(--type-label-lg, 13px) !important;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -292,17 +295,26 @@ a.product-visual {
 }
 
 @media (max-width: 640px) {
+  .size-select-trigger {
+    height: 35px;
+    min-height: 35px;
+    max-height: 35px;
+    padding: 0 12px;
+  }
+  .size-select-trigger .size-select-text {
+    font-size: var(--type-caption, 12px) !important;
+  }
   .product-card .product-content .size-select-label {
     height: 35px;
     min-height: 35px;
     max-height: 35px;
     padding: 0 8px;
     margin-top: 4px;
-    font-size: 12px;
+    font-size: var(--type-caption, 12px);
   }
   .product-card .product-content .size-select-text,
   .product-card .product-content .size-select-label > span {
-    font-size: 12px !important;
+    font-size: var(--type-caption, 12px) !important;
   }
 }
 
@@ -310,8 +322,9 @@ a.product-visual {
 .product-card .product-brand,
 .product-content .product-brand {
   color: #bd7b1d !important;
+  font-size: var(--type-label, 11px);
   font-weight: 700;
-  letter-spacing: 1.1px;
+  line-height: var(--type-eyebrow-lh, 13px);
+  letter-spacing: var(--type-eyebrow-ls, 1.1px);
   text-transform: uppercase;
 }
-

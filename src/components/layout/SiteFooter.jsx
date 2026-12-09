@@ -17,15 +17,17 @@ export default function SiteFooter({
   supportLoading = false,
   supportError = '',
 }) {
-  const discoveryGroups = categories.map((category) => {
-    const ids = new Set([category.id, ...category.subCategories.map((item) => item.id)])
-    return {
-      title: category.name,
-      categoryLink: { href: `/categories/${encodeURIComponent(category.slug)}` },
-      items: products.filter((product) => product.slug && ids.has(product.categoryId)).slice(0, 3)
-        .map((product) => ({ label: product.name, href: `/products/${encodeURIComponent(product.slug)}` })),
-    }
-  })
+  const discoveryGroups = categories
+    .map((category) => {
+      const ids = new Set([category.id, ...category.subCategories.map((item) => item.id)])
+      return {
+        title: category.name,
+        categoryLink: { href: `/categories/${encodeURIComponent(category.slug)}` },
+        items: products.filter((product) => product.slug && ids.has(product.categoryId)).slice(0, 3)
+          .map((product) => ({ label: product.name, href: `/products/${encodeURIComponent(product.slug)}` })),
+      }
+    })
+    .filter((group) => group.items.length > 0)
   // Mobile accordion state (collapsed by default, not persisted across reloads)
   const [openSections, setOpenSections] = useState({
     explore: false,
@@ -70,7 +72,7 @@ export default function SiteFooter({
               aria-label="Krishi Bhandar - Home"
             >
               <img
-                src="/krishi-bhandar-logo.png"
+                src="/krishi-bhandar-logo.svg"
                 alt="Krishi Bhandar"
                 className="footer-brand-logo"
                 width="130"
@@ -210,10 +212,10 @@ export default function SiteFooter({
             >
               <ul className="footer-contact-list">
                 {supportLoading && (
-                  <li className="text-xs text-[#68798b]">Loading published support details…</li>
+                  <li className="text-xs text-[#c8d2c5]">Loading published support details…</li>
                 )}
                 {!supportLoading && (supportError || !supportContent) && (
-                  <li className="text-xs text-[#68798b]">
+                  <li className="text-xs text-[#c8d2c5]">
                     Support details are currently unavailable.
                   </li>
                 )}

@@ -1,29 +1,54 @@
-import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react'
-import Button from '../../../components/ui/Button'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
+import BannerImage from '../../../components/ui/BannerImage'
 
 export default function HeroSection({ scrollTo, banners = [], onOpenBanner }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
   const [hasFocus, setHasFocus] = useState(false)
+  const [documentVisible, setDocumentVisible] = useState(() => document.visibilityState === 'visible')
+  const [slideDirection, setSlideDirection] = useState(1)
+  const [outgoingBanner, setOutgoingBanner] = useState(null)
   const touchStartXRef = useRef(null)
 
+  const heroImageUrl = '/images/hero-banner.avif'
   const banner = banners[activeIndex] || banners[0]
-  const hasLink = Boolean(banner?.linkValue && banner?.linkType && banner.linkType !== 'none')
+  const hasLink = Boolean(
+    (banner?.externalUrl && /^https:\/\//i.test(banner.externalUrl)) ||
+    (banner?.linkValue && banner?.linkType && banner.linkType !== 'none'),
+  )
 
   const move = (direction) => {
     if (!banners.length) return
+    setSlideDirection(direction)
+    setOutgoingBanner(banner)
     setActiveIndex((current) => (current + direction + banners.length) % banners.length)
   }
 
+  useEffect(() => {
+    setActiveIndex((index) => Math.min(index, Math.max(0, banners.length - 1)))
+  }, [banners.length])
+
   // Auto-rotate hero banners every 6 seconds when not hovered/touched
   useEffect(() => {
-    if (banners.length <= 1 || isPaused || hasFocus) return
+    if (banners.length <= 1 || isPaused || hasFocus || !documentVisible || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const timer = setInterval(() => {
-      setActiveIndex((current) => (current + 1) % banners.length)
+      move(1)
     }, 6000)
     return () => clearInterval(timer)
-  }, [banners.length, isPaused, hasFocus])
+  }, [banners.length, activeIndex, isPaused, hasFocus, documentVisible])
+
+  useEffect(() => {
+    if (!outgoingBanner) return undefined
+    const timer = window.setTimeout(() => setOutgoingBanner(null), 520)
+    return () => window.clearTimeout(timer)
+  }, [outgoingBanner, activeIndex])
+
+  useEffect(() => {
+    const updateVisibility = () => setDocumentVisible(document.visibilityState === 'visible')
+    document.addEventListener('visibilitychange', updateVisibility)
+    return () => document.removeEventListener('visibilitychange', updateVisibility)
+  }, [])
 
   const handleTouchStart = (e) => {
     setIsPaused(true)
@@ -49,19 +74,12 @@ export default function HeroSection({ scrollTo, banners = [], onOpenBanner }) {
     }
   }
 
-  const actionButtonText = banner?.linkType === 'url'
-    ? (banner?.title?.toLowerCase().includes('play store') || banner?.title?.toLowerCase().includes('app') ? 'Get the App' : 'Visit link')
-    : banner?.linkType === 'product'
-      ? 'View product'
-      : banner?.linkType === 'category' || banner?.linkType === 'collection'
-        ? 'Explore collection'
-        : 'Explore products'
-
-  if (!banner) return null
-
   return (
     <section className="hero-section">
       <div
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Home promotions"
         className={`hero-visual ${hasLink ? 'cursor-pointer' : ''}`}
         onClick={handleVisualClick}
         onMouseEnter={() => setIsPaused(true)}
@@ -77,32 +95,26 @@ export default function HeroSection({ scrollTo, banners = [], onOpenBanner }) {
           setIsPaused(false)
         }}
       >
-        {banner && (
-          <img
-            src={banner.imageUrl || banner.imageUrlMedium}
-            srcSet={banner.imageUrlMedium !== banner.imageUrl ? `${banner.imageUrlMedium} 1x, ${banner.imageUrl} 2x` : undefined}
-            alt={banner.title || 'Krishi Bhandar promotional banner'}
+        {outgoingBanner && (
+          <div className="hero-banner-slide hero-banner-slide-out" aria-hidden="true"
+            style={{ '--slide-out-to': slideDirection > 0 ? '-100%' : '100%' }}>
+            <BannerImage full={outgoingBanner.imageUrl} medium={outgoingBanner.imageUrlMedium}
+              fallback={heroImageUrl} alt="" />
+          </div>
+        )}
+        <div key={banner?.id || banner?._id || banner?.imageUrl || 'hero-fallback'}
+          className={`hero-banner-slide ${outgoingBanner ? 'hero-banner-slide-in' : 'hero-banner-slide-current'}`}
+          style={{ '--slide-in-from': slideDirection > 0 ? '100%' : '-100%' }}>
+          <BannerImage
+            full={banner?.imageUrl}
+            medium={banner?.imageUrlMedium}
+            fallback={heroImageUrl}
+            alt={banner?.title || 'Krishi Bhandar promotional banner'}
             fetchPriority="high"
           />
-        )}
+        </div>
         <div className="hero-image-wash" />
         {banner?.title && <h1 className="hero-banner-title sr-only">{banner.title}</h1>}
-        <div className="hero-actions">
-          <Button
-            onClick={() => {
-              if (hasLink) {
-                onOpenBanner?.(banner)
-              } else {
-                scrollTo('shop')
-              }
-            }}
-          >
-            {actionButtonText} <ArrowRight size={17} />
-          </Button>
-          <button className="button-text" onClick={() => scrollTo('categories')}>
-            Find by crop <ArrowDown size={15} />
-          </button>
-        </div>
         {banners.length > 1 && (
           <div className="hero-banner-controls" aria-label="Home banners">
             <button
@@ -115,7 +127,6 @@ export default function HeroSection({ scrollTo, banners = [], onOpenBanner }) {
             >
               <ArrowLeft size={18} />
             </button>
-            <span>{activeIndex + 1} / {banners.length}</span>
             <button
               type="button"
               aria-label="Next banner"

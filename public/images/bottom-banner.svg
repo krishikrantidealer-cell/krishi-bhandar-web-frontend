@@ -1,0 +1,23 @@
+<svg width="1366" height="450" viewBox="0 0 1366 450" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="kbBg" x1="0" y1="0" x2="1366" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#123B2A" />
+      <stop offset="55%" stop-color="#1D422F" />
+      <stop offset="100%" stop-color="#28543B" />
+    </linearGradient>
+    <radialGradient id="kbGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1060 210) rotate(90) scale(280 420)">
+      <stop offset="0%" stop-color="#E2B969" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#E2B969" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1366" height="450" fill="url(#kbBg)" />
+  <rect width="1366" height="450" fill="url(#kbGlow)" />
+  <circle cx="1180" cy="390" r="220" stroke="#A8D5AD" stroke-opacity="0.16" stroke-width="2" />
+  <circle cx="1180" cy="390" r="150" stroke="#E2B969" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="8 8" />
+  <rect x="84" y="88" width="214" height="34" rx="17" fill="#E2B969" fill-opacity="0.18" stroke="#E2B969" stroke-opacity="0.5" />
+  <text x="191" y="110" text-anchor="middle" fill="#E2B969" font-family="Manrope, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4">KRISHI BHANDAR</text>
+  <text x="84" y="182" fill="#FFFFFF" font-family="Manrope, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="-1">Better Inputs. Better Harvests.</text>
+  <text x="84" y="230" fill="#D5E6D7" font-family="Manrope, Arial, sans-serif" font-size="22" font-weight="500">Trusted crop protection, plant nutrition &amp; expert guidance delivered across India.</text>
+  <rect x="84" y="280" width="290" height="48" rx="24" fill="#E2B969" />
+  <text x="229" y="310" text-anchor="middle" fill="#123B2A" font-family="Manrope, Arial, sans-serif" font-size="16" font-weight="800">1366 × 450 Banner Slot</text>
+</svg>

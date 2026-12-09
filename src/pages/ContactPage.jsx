@@ -38,9 +38,9 @@ export default function ContactPage({ supportContent = null, supportLoading = fa
               <h1 className="contact-main-heading">Contact Us</h1>
 
               <div className="contact-channels">
-                {supportLoading && <p className="text-xs text-[#68798b]">Loading published support contacts…</p>}
+                {supportLoading && <p className="text-xs text-[#4b5c56]">Loading published support contacts…</p>}
                 {!supportLoading && (supportError || !supportContent) && (
-                  <p className="text-xs text-[#68798b]">
+                  <p className="text-xs text-[#4b5c56]">
                     {supportError || 'Published support contact details are currently unavailable.'}
                   </p>
                 )}
@@ -88,8 +88,8 @@ export default function ContactPage({ supportContent = null, supportLoading = fa
                         </div>
                       </a>
                     )}
-                    <div className="mt-3 text-xs text-[#68798b]">
-                      <Link to="/policies" className="font-semibold text-[#203f2e] underline">
+                    <div className="mt-3 text-xs text-[#4b5c56]">
+                      <Link to="/policies" className="font-semibold text-[var(--color-brand-ink)] underline">
                         View Cancellation, Return, Refund &amp; Payment Policies
                       </Link>
                     </div>
@@ -121,7 +121,7 @@ export default function ContactPage({ supportContent = null, supportLoading = fa
 
               {submitted ? (
                 <div className="contact-success-state">
-                  <CheckCircle2 size={36} color="#164E2E" />
+                  <CheckCircle2 size={36} color="var(--color-brand-forest)" />
                   <h3>Thank you!</h3>
                   <p>Your message has been sent successfully. We will get back to you shortly.</p>
                   <button

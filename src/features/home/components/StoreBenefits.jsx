@@ -1,11 +1,11 @@
 import { Fragment } from 'react'
-import { CircleHelp, CreditCard, ShieldCheck, Truck } from 'lucide-react'
+import { CreditCard, Headset, ShieldCheck, Truck } from 'lucide-react'
 
 const benefits = [
   { Icon: Truck, title: 'Delivery across India', detail: 'To your doorstep, with care' },
   { Icon: ShieldCheck, title: 'Genuine products', detail: 'Quality assured, always' },
   { Icon: CreditCard, title: 'Secure payments', detail: 'Safe checkout every time' },
-  { Icon: CircleHelp, title: 'Real farmer support', detail: 'Here when you need us' },
+  { Icon: Headset, title: 'Real farmer support', detail: 'Here when you need us' },
 ]
 
 export default function StoreBenefits() {

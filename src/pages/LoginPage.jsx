@@ -186,7 +186,7 @@ export default function LoginPage() {
 
         {["password", "request-reset", "confirm-reset"].includes(step) && (
           <form key={step} onSubmit={handleEmailSubmit} className="grid w-full gap-4">
-            <h1 className="text-center text-3xl font-extrabold">
+            <h1 className="text-center text-[length:var(--type-section)] leading-[var(--type-section-lh)] tracking-[var(--type-section-ls)] font-extrabold text-[var(--color-brand-ink)]">
               {step === "password" ? "Sign in" : "Reset your password"}
             </h1>
             {otpNotice && <p role="status" className="text-sm">{otpNotice}</p>}
@@ -225,7 +225,7 @@ export default function LoginPage() {
 
         {step === "phone" && (
           <>
-            <h1 className="mb-4 text-center text-3xl font-extrabold text-[var(--color-brand-heading)] sm:text-4xl">
+            <h1 className="mb-4 text-center text-[length:var(--type-section)] leading-[var(--type-section-lh)] tracking-[var(--type-section-ls)] font-extrabold text-[var(--color-brand-ink)]">
               Welcome to Krishi Bhandar
             </h1>
             <p className="mb-10 text-center text-[15px] leading-relaxed text-[var(--color-brand-muted)] sm:px-6">
@@ -300,7 +300,7 @@ export default function LoginPage() {
 
         {step === "otp" && (
           <>
-            <h1 className="mb-4 text-center text-3xl font-extrabold text-[var(--color-brand-heading)] sm:text-4xl">
+            <h1 className="mb-4 text-center text-[length:var(--type-section)] leading-[var(--type-section-lh)] tracking-[var(--type-section-ls)] font-extrabold text-[var(--color-brand-ink)]">
               Just one more step
             </h1>
             <p className="mb-4 text-center text-[15px] leading-relaxed text-[var(--color-brand-muted)] sm:px-6">
@@ -388,7 +388,7 @@ export default function LoginPage() {
 
         {step === "success" && (
           <>
-            <h1 className="mb-4 text-center text-3xl font-extrabold text-[var(--color-brand-heading)] sm:text-4xl">
+            <h1 className="mb-4 text-center text-[length:var(--type-section)] leading-[var(--type-section-lh)] tracking-[var(--type-section-ls)] font-extrabold text-[var(--color-brand-ink)]">
               {profileComplete ? "You're ready to explore" : "Complete your customer profile"}
             </h1>
             <p className="mb-10 text-center text-[15px] leading-relaxed text-[var(--color-brand-muted)] sm:px-6">
@@ -398,10 +398,17 @@ export default function LoginPage() {
             </p>
 
             <button
-              onClick={() => navigate(profileComplete ? "/" : "/account")}
+              onClick={() => {
+                const from = location.state?.from
+                if (profileComplete && from?.pathname?.startsWith('/')) {
+                  navigate({ pathname: from.pathname, search: from.search || '' }, { state: from.state, replace: true })
+                } else {
+                  navigate(profileComplete ? "/" : "/account", { state: profileComplete ? undefined : { from } })
+                }
+              }}
               className="flex h-[54px] w-full items-center justify-between rounded-[8px] bg-[var(--color-brand-forest)] px-6 text-[16px] font-bold text-white transition-colors hover:bg-[var(--color-brand-forest-hover)]"
             >
-              {profileComplete ? 'Explore products' : 'Complete profile'}
+              {profileComplete ? (location.state?.from?.pathname === '/checkout' ? 'Return to checkout' : 'Explore products') : 'Complete profile'}
               <ArrowRight size={18} />
             </button>
           </>

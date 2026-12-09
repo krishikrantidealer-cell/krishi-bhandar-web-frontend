@@ -8,11 +8,13 @@ export default function ExclusiveSection({ banners = [] }) {
     .flatMap(banner => {
       const type = String(banner.linkType || '').toLowerCase()
       const target = String(banner.linkValue || '').trim()
+      const externalUrl = String(banner.externalUrl || '').trim()
       const external = type === 'url'
-      const href = routes[type] && target ? `/${routes[type]}/${encodeURIComponent(target)}`
-        : external && /^https:\/\//i.test(target) ? target : ''
+      const href = /^https:\/\//i.test(externalUrl) ? externalUrl
+        : routes[type] && target ? `/${routes[type]}/${encodeURIComponent(target)}`
+          : external && /^https:\/\//i.test(target) ? target : ''
       const image = banner.imageUrl || banner.imageUrlMedium
-      return href && image ? [{ id: banner.id || banner._id, name: banner.title || 'Exclusive', image, href, external }] : []
+      return href && image ? [{ id: banner.id || banner._id, name: banner.title || 'Exclusive', image, imageMedium: banner.imageUrlMedium, href, external: external || /^https:\/\//i.test(externalUrl) }] : []
     }).slice(0, 4)
   return <ImageCardSection id="exclusive" title="Exclusive" description="Discover something special for your farm." items={items} />
 }

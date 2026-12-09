@@ -1,3 +1,4 @@
+import ProductImage from './ProductImage'
 import { useState, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X, ShoppingCart, Plus, Minus, ArrowRight } from 'lucide-react'
@@ -184,8 +185,10 @@ export default function AddToCartModal({
         <div className="cart-modal-body">
           {/* Product basic summary */}
           <div className="cart-modal-product-summary">
-            <img
-              src={product.image}
+            <ProductImage
+              image={product.imageVariants?.[0]}
+              fallback={product.image}
+              usage="thumbnail"
               alt={product.name}
               className="cart-modal-thumb"
               loading="lazy"
@@ -193,7 +196,7 @@ export default function AddToCartModal({
             <div className="cart-modal-product-info">
               <span className="cart-modal-brand">{product.brand || 'Krishi Bhandar'}</span>
               <h3 className="cart-modal-name">{product.name}</h3>
-              <span className="text-[12px] text-gray-500">{product.category}</span>
+              {product.category && <span className="text-[12px] text-gray-500">{product.category}</span>}
             </div>
           </div>
 

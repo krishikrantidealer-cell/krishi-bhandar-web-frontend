@@ -3,6 +3,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Leaf } from 'lucide-react'
 import ProductGrid from '../features/products/components/ProductGrid'
 import { storefrontApi } from '../lib/storefrontApi'
+import BannerImage from '../components/ui/BannerImage'
 
 const normalized = (value) => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
 const legacyCategorySlugs = { 'growth-promoters': 'pgrs', 'bio-fungicide': 'bio-fungicides', 'buy-one-get-one-free': 'buy-1-get-1', bogo: 'buy-1-get-1' }
@@ -15,11 +16,12 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
   const page = Number.isSafeInteger(pageValue) && pageValue > 0 ? pageValue : 1
   const sort = 'newest'
   const requestedCategory = searchParams.get('category')
+  const requestedSubcategory = searchParams.get('subcategory')
   const canonicalSlug = legacyCategorySlugs[slug] || slug
   const bestSellers = canonicalSlug === 'best-sellers'
   const bogoCollection = canonicalSlug === 'buy-1-get-1'
   const collectionRoute = pathname.startsWith('/collections/')
-  const routeKey = `${pathname}:${canonicalSlug}`
+  const routeKey = `${pathname}:${canonicalSlug}:${requestedSubcategory || ''}`
   const [detail, setDetail] = useState(null)
   const [detailRetry, setDetailRetry] = useState(0)
   const currentDetail = detail?.key === routeKey ? detail : null
@@ -50,6 +52,12 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
         }
         if (type === 'category') data = await storefrontApi.getCategory(canonicalSlug)
         if (!data) throw new Error('Invalid catalog detail response')
+        if (type === 'category' && requestedSubcategory) {
+          const child = data.subCategories?.find((item) => item.isActive !== false &&
+            (item.id === requestedSubcategory || item.slug === requestedSubcategory))
+          if (!child) throw Object.assign(new Error('Subcategory not found'), { status: 404 })
+          data = { ...child, title: child.name, parent: data }
+        }
         if (active) setDetail({ key: routeKey, type, data })
       } catch (error) {
         if (active) setDetail({ key: routeKey, error: error.status === 404 ? 'Catalog page not found.' : 'Could not load this catalog page.' })
@@ -57,7 +65,7 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
     }
     loadDetail()
     return () => { active = false }
-  }, [collectionRoute, canonicalSlug, routeKey, detailRetry])
+  }, [collectionRoute, canonicalSlug, requestedSubcategory, routeKey, detailRetry])
 
   useEffect(() => {
     if (!detailId) return
@@ -95,17 +103,29 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
 
   const collectionProducts = categoryApiProducts || []
   const banner = banners.find((item) => item.linkType === detailType && [pageData.slug, detailId].includes(item.linkValue))
-  const bannerImg = banner?.imageUrl || banner?.imageUrlMedium || pageData.bannerImage || (typeof pageData.image === 'string' ? pageData.image : pageData.image?.src)
+  const bannerImg = banner?.imageUrl || banner?.imageUrlMedium || (detailType === 'collection' ? (pageData.stripBanner || pageData.bannerImage) : pageData.bannerImage) || (typeof pageData.image === 'string' ? pageData.image : pageData.image?.src)
 
   return (
     <main className="collection-page">
       {bannerImg && (
         <div className="section-shell collection-banner">
-          <img
-            src={bannerImg}
-            alt={banner?.title || pageData.title || pageData.name || 'Category banner'}
-            loading="lazy"
-          />
+          {/^https:\/\//i.test(String(banner?.externalUrl || '').trim()) ? (
+            <a href={banner.externalUrl} target="_blank" rel="noopener noreferrer" aria-label={banner.title || `Explore ${pageData.title || pageData.name}`}>
+              <BannerImage
+                full={bannerImg}
+                medium={banner?.imageUrlMedium}
+                alt={banner?.title || pageData.title || pageData.name || 'Category banner'}
+                loading="lazy"
+              />
+            </a>
+          ) : (
+            <BannerImage
+              full={bannerImg}
+              medium={banner?.imageUrlMedium}
+              alt={banner?.title || pageData.title || pageData.name || 'Category banner'}
+              loading="lazy"
+            />
+          )}
         </div>
       )}
       <section className="section-shell collection-shell" aria-labelledby="collection-heading">

@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Button from '../../../components/ui/Button'
+import SectionHeader from '../../../components/ui/SectionHeader'
 import ProductCard from './ProductCard'
 
 /**
@@ -22,45 +23,39 @@ export default function ProductCarouselSection({
   id,
   className = '',
   children,
+  showAll = false,
 }) {
   const eyebrowText = eyebrow || tag
-  const featuredProducts = products.slice(0, 10)
+  const featuredProducts = showAll ? products : products.slice(0, 10)
 
   if (!products.length && !children) return null
 
+  const actionNode = (
+    <div className="carousel-header-actions flex items-center gap-3">
+      {viewAllLink ? (
+        <Link
+          to={viewAllLink}
+          className="desktop-view-all text-link inline-flex items-center gap-1.5 font-bold text-sm text-[#123b2a] hover:text-[#288e51] transition-colors"
+        >
+          View all {typeof title === 'string' ? title.toLowerCase() : ''} <ArrowRight size={16} />
+        </Link>
+      ) : onViewAll ? (
+        <Button variant="link" className="desktop-view-all font-bold text-sm" onClick={onViewAll}>
+          View all {typeof title === 'string' ? title.toLowerCase() : 'products'} <ArrowRight size={16} />
+        </Button>
+      ) : null}
+    </div>
+  )
+
   return (
     <section id={id} className={`section-shell shop-section ${className}`.trim()}>
-      <div className="section-heading shop-heading">
-        <div>
-          {eyebrowText && <span className="eyebrow">{eyebrowText}</span>}
-          <h2>
-            {typeof title === 'string' ? (
-              <>
-                {title}
-                <span>.</span>
-              </>
-            ) : (
-              title
-            )}
-          </h2>
-          {description && <p>{description}</p>}
-        </div>
-
-        <div className="carousel-header-actions flex items-center gap-3">
-          {viewAllLink ? (
-            <Link
-              to={viewAllLink}
-              className="desktop-view-all text-link inline-flex items-center gap-1.5 font-bold text-sm text-[#1B3B2B] hover:text-[#288e51] transition-colors"
-            >
-              View all {typeof title === 'string' ? title.toLowerCase() : ''} <ArrowRight size={16} />
-            </Link>
-          ) : onViewAll ? (
-            <Button variant="link" className="desktop-view-all" onClick={onViewAll}>
-              View all {typeof title === 'string' ? title.toLowerCase() : 'products'} <ArrowRight size={16} />
-            </Button>
-          ) : null}
-        </div>
-      </div>
+      <SectionHeader
+        eyebrow={eyebrowText}
+        title={title}
+        description={description}
+        action={actionNode}
+        className="shop-heading"
+      />
 
       {children}
 
@@ -87,7 +82,7 @@ export default function ProductCarouselSection({
         <div className="mobile-view-all-row sm:hidden mt-3 text-right">
           <Link
             to={viewAllLink}
-            className="inline-flex items-center gap-1.5 font-bold text-xs text-[#1B3B2B] hover:text-[#288e51] transition-colors"
+            className="inline-flex items-center gap-1.5 font-bold text-xs text-[#123b2a] hover:text-[#288e51] transition-colors"
           >
             View all {typeof title === 'string' ? title.toLowerCase() : ''} <ArrowRight size={14} />
           </Link>

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { customerApi } from '../../../lib/customerApi'
 import { getCartFromResponse } from '../../../lib/customerAdapters'
 import { getCustomerSession } from '../../../lib/customerSession'
+import { storefrontApi } from '../../../lib/storefrontApi'
+import { guestCartImageNeedsRefresh, refreshedGuestCartImage } from '../guestCartImages'
 
 const GUEST_CART_STORAGE_KEY = 'krishi_bhandar_guest_cart'
 const GUEST_MIGRATION_KEY = 'krishi_bhandar_guest_cart_migration'
@@ -269,7 +271,7 @@ export default function useCart(onAdd, products = []) {
     return () => { active = false }
   }, [owner, migrateGuestItems])
 
-  // Live catalogue re-sync: whenever fresh products load from API, refresh price & stock of cart items
+  // Refresh saved cart details when the public catalog changes.
   useEffect(() => {
     if (getCustomerSession()?.token || !products || products.length === 0) return
     setCart((current) => {
@@ -278,6 +280,7 @@ export default function useCart(onAdd, products = []) {
       const updated = current.map((item) => {
         const product = products.find((p) => p.apiId === item.apiId || p.id === item.id)
         if (!product) return item
+        const withImage = guestCartImageNeedsRefresh(product) ? item : refreshedGuestCartImage(item, product)
         const variants = Object.values(product.variants || {})
         const variant = item.variantId
           ? variants.find((v) => String(v.id) === String(item.variantId))
@@ -299,14 +302,15 @@ export default function useCart(onAdd, products = []) {
         if (item.price !== livePrice || item.inStock !== inStock || item.availableStock !== availableStock || item.mrp !== liveMrp) {
           changed = true
           return {
-            ...item,
+            ...withImage,
             price: livePrice,
             mrp: liveMrp,
             inStock,
             availableStock,
           }
         }
-        return item
+        if (withImage !== item) changed = true
+        return withImage
       })
       if (changed && !getCustomerSession()?.token) {
         saveGuestCart(updated)
@@ -314,6 +318,34 @@ export default function useCart(onAdd, products = []) {
       return changed ? updated : current
     })
   }, [products])
+
+  useEffect(() => {
+    if (owner) return
+    const pending = [...new Set(loadGuestCart().filter(item => guestCartImageNeedsRefresh(item))
+      .map(item => item.apiId || item.id).filter(Boolean))]
+    if (!pending.length) return
+    let active = true
+    async function refresh() {
+      for (let index = 0; active && index < pending.length; index += 5) {
+        const fresh = new Map()
+        await Promise.allSettled(pending.slice(index, index + 5).map(async id => {
+          const product = await storefrontApi.getProduct(id)
+          if (product && !guestCartImageNeedsRefresh(product)) fresh.set(id, product)
+        }))
+        if (!active || cartOwner() || !fresh.size) continue
+        setCart(current => {
+          if (!active || cartOwner()) return current
+          const next = current.map(item => guestCartImageNeedsRefresh(item)
+            ? refreshedGuestCartImage(item, fresh.get(item.apiId || item.id)) : item)
+          if (next.every((item, i) => item === current[i])) return current
+          saveGuestCart(next)
+          return next
+        })
+      }
+    }
+    void refresh()
+    return () => { active = false }
+  }, [isOpen, owner])
 
   async function syncRemote(operation) {
     if (mutationInFlight.current) return false
@@ -516,6 +548,7 @@ export default function useCart(onAdd, products = []) {
         variantTitle: size || variant?.label || '',
         price: Number(product.price) || variant?.price || 0,
         image: product.image || '',
+        imageVariants: product.imageVariants,
         quantity: requestedQuantity,
       }, idempotencyKey))
 

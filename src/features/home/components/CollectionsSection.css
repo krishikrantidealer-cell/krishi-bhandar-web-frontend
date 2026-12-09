@@ -16,7 +16,19 @@
   transition: transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 450ms ease;
 }
 .home-collection-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.home-collection-card h3 { margin: 1rem 0 0; }
+.home-collection-card h3 { margin: 0.85rem 0 0; }
+.home-collection-card .category-card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  font-family: var(--font-sans);
+  font-size: var(--type-card);
+  font-weight: 700;
+  line-height: var(--type-card-lh);
+  letter-spacing: var(--type-card-ls);
+}
 .home-collection-card:focus-visible { outline: 3px solid #287742; outline-offset: 7px; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .home-collection-card:hover .home-collection-image { transform: translateY(-5px); box-shadow: 0 16px 36px rgb(20 45 25 / 12%); }

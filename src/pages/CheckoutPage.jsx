@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -13,6 +13,7 @@ import {
   User,
 } from 'lucide-react'
 import Button from '../components/ui/Button'
+import ProductImage from '../features/products/components/ProductImage'
 import { formatPrice } from '../features/products/formatPrice'
 import { customerApi } from '../lib/customerApi'
 import { storefrontApi } from '../lib/storefrontApi'
@@ -31,6 +32,27 @@ const emptyAddress = {
   state: '',
   pincode: '',
   country: 'India',
+}
+
+const BUY_NOW_STORAGE_KEY = 'kb:buy-now-checkout'
+const BUY_NOW_MAX_AGE_MS = 30 * 60 * 1000
+
+function readPendingBuyNow() {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(BUY_NOW_STORAGE_KEY) || 'null')
+    const createdAt = Number(stored?.createdAt)
+    if (!stored || !stored.item || !Number.isFinite(createdAt) || createdAt > Date.now() || Date.now() - createdAt > BUY_NOW_MAX_AGE_MS) {
+      sessionStorage.removeItem(BUY_NOW_STORAGE_KEY)
+      return null
+    }
+    return stored.item
+  } catch {
+    return null
+  }
+}
+
+function clearPendingBuyNow() {
+  try { sessionStorage.removeItem(BUY_NOW_STORAGE_KEY) } catch { /* storage may be unavailable */ }
 }
 
 function cleanPhone(value) {
@@ -71,21 +93,39 @@ export default function CheckoutPage({ cartState }) {
     guestMigrationPending,
     guestMigrationError,
   } = cartState
-  const cartHasUnavailableItems = cart.some((item) => item.inStock === false)
-
+  const location = useLocation()
   const navigate = useNavigate()
+  const [restoredBuyNowItem] = useState(readPendingBuyNow)
+  const isBuyNowRoute = new URLSearchParams(location.search).get('mode') === 'buy-now'
+  const directPurchase = location.state?.buyNowItem || (isBuyNowRoute ? restoredBuyNowItem : null)
+  const isBuyNow = Boolean(directPurchase) || isBuyNowRoute
   const hasSession = Boolean(getCustomerSession()?.token)
   const [address, setAddress] = useState(emptyAddress)
   const [savedAddresses, setSavedAddresses] = useState([])
   const [selectedSavedAddressId, setSelectedSavedAddressId] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState('COD')
+  const [paymentMethod, setPaymentMethod] = useState(() => directPurchase?.paymentMethod === 'ONLINE' ? 'PREPAID' : 'COD')
   const [paymentOptions, setPaymentOptions] = useState(null)
+  const [paymentOptionsSelectionKey, setPaymentOptionsSelectionKey] = useState('')
   const [minimumAdvance, setMinimumAdvance] = useState(null)
+  const [checkoutQuote, setCheckoutQuote] = useState(null)
+  const [quoteFingerprint, setQuoteFingerprint] = useState('')
+  const [quotePending, setQuotePending] = useState(false)
+  const [quoteError, setQuoteError] = useState('')
+  const [quoteRefreshNonce, setQuoteRefreshNonce] = useState(0)
+  const [activeReservation, setActiveReservation] = useState(null)
+  const [directCouponCode, setDirectCouponCode] = useState('')
   const checkoutAttempt = useRef(null)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [profileStatus, setProfileStatus] = useState(hasSession ? 'loading' : 'signed-out')
+
+  useEffect(() => {
+    if (!isBuyNowRoute || !location.state?.buyNowItem) return
+    try {
+      sessionStorage.setItem(BUY_NOW_STORAGE_KEY, JSON.stringify({ item: location.state.buyNowItem, createdAt: Date.now() }))
+    } catch { /* route state remains usable for this navigation */ }
+  }, [isBuyNowRoute, location.state])
 
   // Coupon & offers states
   const [coupons, setCoupons] = useState([])
@@ -99,9 +139,32 @@ export default function CheckoutPage({ cartState }) {
   const [couponError, setCouponError] = useState('')
   const [showOffersDropdown, setShowOffersDropdown] = useState(false)
 
+  const checkoutItems = useMemo(() => {
+    if (!isBuyNow) return cart
+    if (!directPurchase?.productId || !directPurchase?.variantId || !Number.isSafeInteger(Number(directPurchase?.quantity)) || Number(directPurchase.quantity) < 1
+      || !Number.isFinite(Number(directPurchase?.price)) || Number(directPurchase.price) < 0) return []
+    return [{
+      id: `${directPurchase.productId}:${directPurchase.variantId}`,
+      apiId: String(directPurchase.productId),
+      variantId: String(directPurchase.variantId),
+      variantSku: '',
+      name: String(directPurchase.name || 'Selected product'),
+      size: String(directPurchase.size || 'Selected pack'),
+      price: Number(directPurchase.price) || 0,
+      quantity: Number(directPurchase.quantity),
+      image: String(directPurchase.image || ''),
+      imageVariants: Array.isArray(directPurchase.imageVariants) ? directPurchase.imageVariants : [],
+      inStock: true,
+      paymentMethod: directPurchase.paymentMethod,
+      mrp: Number(directPurchase.price) || 0,
+      lineTotal: (Number(directPurchase.price) || 0) * Number(directPurchase.quantity),
+    }]
+  }, [cart, directPurchase, isBuyNow])
+  const cartHasUnavailableItems = checkoutItems.some((item) => item.inStock === false)
+
   const items = useMemo(
     () =>
-      cart.map((item) => ({
+      checkoutItems.map((item) => ({
         productId: item.apiId,
         sku: item.variantSku || item.sku || '',
         variantId: item.variantId || '',
@@ -111,16 +174,23 @@ export default function CheckoutPage({ cartState }) {
         image: item.image || '',
         size: item.size || '',
       })),
-    [cart],
+    [checkoutItems],
   )
   const hasMissingIdentifiers = useMemo(
     () => items.some((item) => !item.productId || !item.variantId),
     [items],
   )
   const cartSelection = JSON.stringify(items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })))
+  const activeCouponCode = isBuyNow ? String(checkoutQuote?.couponCode || '') : couponCode
+  const displaySubtotal = isBuyNow ? Number(checkoutQuote?.pricing?.subtotal ?? 0) : subtotal
+  const displayDiscount = isBuyNow ? Number(checkoutQuote?.pricing?.discountAmount ?? 0) : discountAmount
+  const displayTotal = isBuyNow ? Number(checkoutQuote?.pricing?.total ?? 0) : total
+  const displayDeliveryCharge = isBuyNow ? Number(checkoutQuote?.pricing?.deliveryCharges ?? 0) : 0
+  const displayCodCharge = isBuyNow ? Number(checkoutQuote?.pricing?.codCharges ?? 0) : 0
 
   useEffect(() => {
     if (!hasSession) return
+    if (isBuyNow) return
     let active = true
     setPaymentOptions(null)
     customerApi.getCart().then(response => {
@@ -134,17 +204,133 @@ export default function CheckoutPage({ cartState }) {
       if (active) setPaymentOptions([])
     })
     return () => { active = false }
-  }, [hasSession, cartSelection])
+  }, [hasSession, cartSelection, isBuyNow])
 
   const calculatedSavings = useMemo(() => {
-    if (typeof cartState?.totalSavings === 'number' && cartState.totalSavings > 0) return cartState.totalSavings
-    const catalogSavings = cart.reduce((sum, item) => {
+    if (!isBuyNow && typeof cartState?.totalSavings === 'number' && cartState.totalSavings > 0) return cartState.totalSavings
+    const catalogSavings = checkoutItems.reduce((sum, item) => {
       const mrp = Number(item.mrp || 0)
       const price = Number(item.price || 0)
       return sum + (mrp > price ? (mrp - price) * item.quantity : 0)
     }, 0)
-    return catalogSavings + (Number(discountAmount) || 0)
-  }, [cart, discountAmount, cartState?.totalSavings])
+    return catalogSavings + (Number(isBuyNow ? displayDiscount : discountAmount) || 0)
+  }, [checkoutItems, discountAmount, displayDiscount, isBuyNow, cartState?.totalSavings])
+
+  const directShippingAddress = useMemo(() => ({
+    firstName: address.firstName.trim(),
+    lastName: address.lastName.trim(),
+    phoneNumber: cleanPhone(address.phone),
+    addressLine1: address.address1.trim(),
+    addressLine2: address.address2.trim(),
+    villageArea: address.villageArea.trim(),
+    city: address.city.trim(),
+    state: address.state.trim(),
+    pincode: address.pincode.trim(),
+    country: address.country === 'India' ? 'IN' : address.country,
+  }), [address])
+
+  const quoteRequestFingerprint = JSON.stringify({
+    items: items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
+    shippingAddress: directShippingAddress,
+    couponCode: directCouponCode,
+    paymentType: paymentMethod,
+    advancePercentage: paymentMethod === 'PARTIAL' ? minimumAdvance : null,
+  })
+  const directSelectionKey = JSON.stringify(items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })))
+  const directPaymentOptionsReady = paymentOptions !== null && paymentOptionsSelectionKey === directSelectionKey
+  const effectivePaymentOptions = isBuyNow && !directPaymentOptionsReady ? null : paymentOptions
+  const reservationKeepsQuoteUsable = Boolean(activeReservation
+    && activeReservation.quoteId === checkoutQuote?.quoteId
+    && activeReservation.fingerprint === quoteRequestFingerprint
+    && new Date(activeReservation.expiresAt).getTime() > Date.now())
+  const quoteReady = !isBuyNow || Boolean(checkoutQuote?.quoteId
+    && quoteFingerprint === quoteRequestFingerprint
+    && checkoutQuote.paymentType === paymentMethod
+    && (new Date(checkoutQuote.expiresAt).getTime() > Date.now() || reservationKeepsQuoteUsable))
+
+  useEffect(() => {
+    if (!isBuyNow || !checkoutQuote?.quoteId || quoteFingerprint !== quoteRequestFingerprint || reservationKeepsQuoteUsable) return undefined
+    const delay = new Date(checkoutQuote.expiresAt).getTime() - Date.now()
+    if (!Number.isFinite(delay)) return undefined
+    const timer = window.setTimeout(() => {
+      setCheckoutQuote(null)
+      setQuoteFingerprint('')
+      setQuoteRefreshNonce(value => value + 1)
+    }, Math.max(0, delay) + 25)
+    return () => window.clearTimeout(timer)
+  }, [checkoutQuote, isBuyNow, quoteFingerprint, quoteRequestFingerprint, reservationKeepsQuoteUsable])
+
+  useEffect(() => {
+    if (!isBuyNow || !activeReservation?.expiresAt) return undefined
+    const delay = new Date(activeReservation.expiresAt).getTime() - Date.now()
+    if (!Number.isFinite(delay)) return undefined
+    const reservedQuoteId = activeReservation.quoteId
+    const timer = window.setTimeout(() => {
+      setActiveReservation(current => current?.quoteId === reservedQuoteId ? null : current)
+      if (checkoutAttempt.current?.quoteId === reservedQuoteId) checkoutAttempt.current = null
+      if (checkoutQuote?.quoteId === reservedQuoteId) {
+        setCheckoutQuote(null)
+        setQuoteFingerprint('')
+        setQuoteRefreshNonce(value => value + 1)
+      }
+    }, Math.max(0, delay) + 25)
+    return () => window.clearTimeout(timer)
+  }, [activeReservation, checkoutQuote, isBuyNow])
+
+  useEffect(() => {
+    if (!isBuyNow || !hasSession || !items.length || hasMissingIdentifiers || !directShippingAddress.firstName
+      || !/^[6-9]\d{9}$/.test(directShippingAddress.phoneNumber)
+      || !directShippingAddress.addressLine1 || !directShippingAddress.city || !directShippingAddress.state
+      || !/^\d{6}$/.test(directShippingAddress.pincode)) {
+      setCheckoutQuote(null)
+      setQuoteFingerprint('')
+      setQuotePending(false)
+      setQuoteError('')
+      return undefined
+    }
+    let active = true
+    setCheckoutQuote(null)
+    setQuoteFingerprint('')
+    setQuotePending(true)
+    const timer = window.setTimeout(async () => {
+      setQuoteError('')
+      try {
+        const response = await customerApi.createCheckoutQuote({
+          items: items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
+          shippingAddress: directShippingAddress,
+          couponCode: directCouponCode,
+          ...(!directPaymentOptionsReady ? {} : { paymentType: paymentMethod }),
+          ...(directPaymentOptionsReady && paymentMethod === 'PARTIAL' && minimumAdvance != null ? { advancePercentage: minimumAdvance } : {}),
+          checkoutMode: 'BUY_NOW',
+        })
+        if (!active) return
+        const data = response?.data ?? response
+        if (!data?.quoteId || !Array.isArray(data?.allowedPaymentTypes) || !data?.pricing) {
+          throw new Error('The checkout service returned an incomplete price quote. Please retry.')
+        }
+        setCheckoutQuote(data)
+        setQuoteFingerprint(quoteRequestFingerprint)
+        const options = Array.isArray(data?.allowedPaymentTypes) ? data.allowedPaymentTypes : []
+        setPaymentOptions(options)
+        setPaymentOptionsSelectionKey(directSelectionKey)
+        setMinimumAdvance(data?.minimumPartialPaymentPercentage ?? data?.advancePercentage ?? null)
+        if (options.length) {
+          setPaymentMethod(current => !directPaymentOptionsReady
+            ? (data.paymentType || options[0])
+            : (options.includes(current) ? current : options[0]))
+        }
+        if (!options.length) setQuoteError('No payment method is available for this product pack.')
+      } catch (requestError) {
+        if (active) {
+          setCheckoutQuote(null)
+          setQuoteError(requestError?.message || 'We could not calculate this direct purchase. Please retry.')
+        }
+      } finally {
+        if (active) setQuotePending(false)
+      }
+    }, 350)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [directCouponCode, directPaymentOptionsReady, directSelectionKey, directShippingAddress, hasMissingIdentifiers, hasSession, isBuyNow, items, minimumAdvance, paymentMethod, quoteRefreshNonce, quoteRequestFingerprint])
 
   // Fetch available coupons
   useEffect(() => {
@@ -248,6 +434,13 @@ export default function CheckoutPage({ cartState }) {
     setCouponError('')
     setApplyingCoupon(true)
     try {
+      if (isBuyNow) {
+        setDirectCouponCode(couponCode)
+        setCouponInput('')
+        setCouponError('')
+        setShowOffersDropdown(false)
+        return
+      }
       const success = await applyCoupon(couponCode)
       if (success) {
         setCouponInput('')
@@ -264,7 +457,13 @@ export default function CheckoutPage({ cartState }) {
     setCouponError('')
     setApplyingCoupon(true)
     try {
-      await removeCoupon()
+      if (isBuyNow) {
+        setDirectCouponCode('')
+        setCouponInput('')
+        setCouponError('')
+      } else {
+        await removeCoupon()
+      }
     } catch (err) {
       setCouponError(err.message || 'Could not remove coupon.')
     } finally {
@@ -275,7 +474,7 @@ export default function CheckoutPage({ cartState }) {
   async function submit(event) {
     event.preventDefault()
     setError('')
-    if (guestMigrationPending) {
+    if (!isBuyNow && guestMigrationPending) {
       setError('Your guest cart is still syncing. Return to the cart and retry the sync before continuing.')
       return
     }
@@ -289,8 +488,12 @@ export default function CheckoutPage({ cartState }) {
         : 'We could not verify your customer profile. Reload checkout or open your account and try again.')
       return
     }
-    if (!cart.length) {
-      setError('Your cart is empty. Add a product before checkout.')
+    if (!checkoutItems.length) {
+      setError(isBuyNow ? 'The selected product pack is no longer available. Return to the product page and select it again.' : 'Your cart is empty. Add a product before checkout.')
+      return
+    }
+    if (isBuyNow && (!quoteReady || quotePending)) {
+      setError(quoteError || 'Please wait while we confirm the current price and delivery for this product.')
       return
     }
     if (!address.firstName.trim()) {
@@ -311,11 +514,11 @@ export default function CheckoutPage({ cartState }) {
       return
     }
     if (hasMissingIdentifiers) {
-      setError('One or more cart items are missing the product or pack ID required to place an order.')
+      setError('The selected product pack is missing the product or pack ID required to place an order.')
       return
     }
-    if (cart.some((item) => item.inStock === false)) {
-      setError('One or more items in your cart are currently out of stock. Please remove them before placing your order.')
+    if (cartHasUnavailableItems) {
+      setError(isBuyNow ? 'This product pack is currently out of stock. Return to the product page and choose another pack.' : 'One or more items in your cart are currently out of stock. Please remove them before placing your order.')
       return
     }
 
@@ -337,16 +540,19 @@ export default function CheckoutPage({ cartState }) {
       pincode: address.pincode.trim(),
       country: address.country === 'India' ? 'IN' : address.country,
     }
-    if (!paymentOptions?.includes(paymentMethod)) {
-      setError('The current cart has no available payment option selected.')
+    if (!effectivePaymentOptions?.includes(paymentMethod)) {
+      setError('The selected payment method is unavailable for this order.')
       return
     }
-    const checkout = checkoutOrderPayload({ items, shippingAddress, couponCode, note: note.trim(),
-      paymentType: paymentMethod })
+    const checkout = checkoutOrderPayload({ items, shippingAddress, couponCode: isBuyNow ? directCouponCode : couponCode, note: note.trim(),
+      paymentType: paymentMethod, checkoutMode: isBuyNow ? 'BUY_NOW' : 'CART', quoteId: isBuyNow ? checkoutQuote.quoteId : undefined })
     if (paymentMethod === 'PARTIAL' && minimumAdvance != null) checkout.advancePercentage = minimumAdvance
     const fingerprint = JSON.stringify(checkout)
-    if (checkoutAttempt.current?.fingerprint !== fingerprint) {
-      checkoutAttempt.current = { fingerprint, key: crypto.randomUUID(), payment: null }
+    const contextFingerprint = JSON.stringify({ ...checkout, quoteId: undefined })
+    const reusableProviderAttempt = paymentMethod !== 'COD'
+      && checkoutAttempt.current?.contextFingerprint === contextFingerprint
+    if (!reusableProviderAttempt && checkoutAttempt.current?.fingerprint !== fingerprint) {
+      checkoutAttempt.current = { fingerprint, contextFingerprint, key: crypto.randomUUID(), payment: null, reservationExpiresAt: null, quoteId: checkout.quoteId }
     }
     const attempt = checkoutAttempt.current
     checkout.idempotencyKey = attempt.key
@@ -356,12 +562,21 @@ export default function CheckoutPage({ cartState }) {
         const razorpayOrder = await customerApi.createRazorpayOrder(checkout)
         const data = razorpayOrder?.data || razorpayOrder
         if (data.paymentAlreadyConfirmed) {
-          await refresh()
+          setActiveReservation(null)
+          if (isBuyNow) clearPendingBuyNow()
+          if (!isBuyNow) await refresh()
           navigate(`/orders/${encodeURIComponent(data.orderNumber)}`)
           return
         }
         if (data.code === 'PAYMENT_INITIALIZATION_PENDING') {
           throw new Error('Payment is being prepared. Please retry in a moment.')
+        }
+        if (data.reservationExpiresAt) {
+          attempt.reservationExpiresAt = data.reservationExpiresAt
+          attempt.quoteId = checkout.quoteId
+          attempt.fingerprint = fingerprint
+          attempt.contextFingerprint = contextFingerprint
+          setActiveReservation({ quoteId: checkout.quoteId, expiresAt: data.reservationExpiresAt, fingerprint: quoteRequestFingerprint })
         }
         const key = data?.keyId || data?.razorpayKeyId || import.meta.env.VITE_RAZORPAY_KEY_ID
         if (!data?.razorpayOrderId || !key)
@@ -399,12 +614,19 @@ export default function CheckoutPage({ cartState }) {
       const response = await customerApi.createOrder(attempt.payment || checkout)
       const order = getOrderFromResponse(response)
       if (!order) throw new Error(response?.message || 'Order confirmation is still pending. Please retry.')
-      await refresh()
+      if (!isBuyNow) await refresh()
+      if (isBuyNow) clearPendingBuyNow()
       checkoutAttempt.current = null
+      setActiveReservation(null)
       navigate(`/orders/${encodeURIComponent(order?._id || order?.name || response?.orderNumber || '')}`, {
         state: { order },
       })
     } catch (requestError) {
+      if (requestError?.code === 'RESERVATION_EXPIRED' || String(requestError?.code || '').startsWith('QUOTE_')) {
+        checkoutAttempt.current = null
+        setActiveReservation(null)
+        setQuoteRefreshNonce(value => value + 1)
+      }
       setError(requestError.message || 'Could not place your order.')
     } finally {
       setSubmitting(false)
@@ -416,13 +638,20 @@ export default function CheckoutPage({ cartState }) {
       <div className="mx-auto max-w-6xl">
         <Link
           to="/"
-          className="mb-6 inline-flex items-center gap-2 text-sm text-[#31583d] transition-colors hover:text-[#203f2e]"
+          onClick={() => { if (isBuyNow) clearPendingBuyNow() }}
+          className="mb-6 inline-flex items-center gap-2 text-sm text-[#31583d] transition-colors hover:text-[var(--color-brand-ink)]"
         >
           <ArrowLeft size={16} /> Continue shopping
         </Link>
-        <h1 className="mb-8 text-3xl font-bold text-[#253b2b]">Checkout</h1>
+        <h1 className="mb-8 text-[length:var(--type-section)] leading-[var(--type-section-lh)] tracking-[var(--type-section-ls)] font-bold text-[var(--color-brand-ink)]">Checkout</h1>
 
-        {guestMigrationPending && (
+        {isBuyNow && !checkoutItems.length && (
+          <p className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+            This Buy Now selection is missing or expired. Return to the product page and select a pack again.
+          </p>
+        )}
+
+        {!isBuyNow && guestMigrationPending && (
           <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
             <p className="font-semibold">Cart sync is required before checkout.</p>
             <p className="mt-1">{guestMigrationError || 'Your guest items are preserved. Return to the cart and retry syncing.'}</p>
@@ -448,8 +677,9 @@ export default function CheckoutPage({ cartState }) {
                 </div>
                 <Link
                   to="/login"
+                  state={{ from: { pathname: location.pathname, search: location.search, state: location.state } }}
                   style={{ color: '#ffffff' }}
-                  className="shrink-0 self-start sm:self-auto rounded-xl bg-[#203f2e] px-4 py-2 font-bold !text-white transition-colors hover:bg-[#2b533d] hover:!text-white"
+                  className="shrink-0 self-start sm:self-auto rounded-xl bg-[var(--color-brand-ink)] px-4 py-2 font-bold !text-white transition-colors hover:bg-[#2b533d] hover:!text-white"
                 >
                   Sign in
                 </Link>
@@ -457,7 +687,7 @@ export default function CheckoutPage({ cartState }) {
             )}
 
             <section className="rounded-2xl border border-[#e7e9df] bg-white p-5 sm:p-7 shadow-sm">
-              <h2 className="mb-5 flex items-center gap-2 text-xl font-bold text-[#253b2b]">
+              <h2 className="mb-5 flex items-center gap-2 text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">
                 <MapPin size={20} /> Delivery details
               </h2>
               {savedAddresses.length > 0 && (
@@ -469,7 +699,7 @@ export default function CheckoutPage({ cartState }) {
                     id="checkout-saved-address"
                     value={selectedSavedAddressId}
                     onChange={(event) => selectSavedAddress(event.target.value)}
-                    className="w-full rounded-lg border border-[#d8ded4] bg-white px-3 py-2.5 text-sm text-[#253b2b] focus:border-[#203f2e] focus:outline-none"
+                    className="w-full rounded-lg border border-[#d8ded4] bg-white px-3 py-2.5 text-sm text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:outline-none"
                   >
                     <option value="">Enter a different address for this order</option>
                     {savedAddresses.map((savedAddress, index) => {
@@ -482,7 +712,7 @@ export default function CheckoutPage({ cartState }) {
                       ) : null
                     })}
                   </select>
-                  <p className="text-xs text-[#68798b]">
+                  <p className="text-xs text-[#4b5c56]">
                     This selection applies to this order only. It will not change your saved addresses or default address.
                   </p>
                 </div>
@@ -503,7 +733,7 @@ export default function CheckoutPage({ cartState }) {
                   <label key={key} className="grid gap-1 text-sm font-medium text-[#35473b]">
                     {label}
                     <input
-                      className="rounded-lg border border-[#d8ded4] px-3 py-2.5 text-sm text-[#253b2b] focus:border-[#203f2e] focus:outline-none"
+                      className="rounded-lg border border-[#d8ded4] px-3 py-2.5 text-sm text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:outline-none"
                       required={!['email', 'address2', 'lastName', 'villageArea'].includes(key)}
                       type={key === 'email' ? 'email' : 'text'}
                       inputMode={key === 'phone' || key === 'pincode' ? 'numeric' : undefined}
@@ -524,18 +754,18 @@ export default function CheckoutPage({ cartState }) {
             </section>
 
             <section className="rounded-2xl border border-[#e7e9df] bg-white p-5 sm:p-7 shadow-sm">
-              <h2 className="mb-4 text-xl font-bold text-[#253b2b]">Payment method</h2>
+              <h2 className="mb-4 text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">Payment method</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {[
                   ['COD', 'Cash on Delivery (Pay upon arrival)'],
                   ['PREPAID', 'Pay online with Razorpay (UPI, Cards)'],
                   ['PARTIAL', `Pay ${minimumAdvance ?? 10}% now, balance on delivery`],
-                ].filter(([value]) => paymentOptions?.includes(value)).map(([value, label]) => (
+                ].filter(([value]) => effectivePaymentOptions?.includes(value)).map(([value, label]) => (
                   <label
                     key={value}
                     className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm font-medium transition-colors ${
                       paymentMethod === value
-                        ? 'border-[#203f2e] bg-[#f7f9f5] text-[#203f2e]'
+                        ? 'border-[var(--color-brand-ink)] bg-[#f7f9f5] text-[var(--color-brand-ink)]'
                         : 'border-[#d8ded4] bg-white text-[#35473b]'
                     }`}
                   >
@@ -545,18 +775,23 @@ export default function CheckoutPage({ cartState }) {
                       value={value}
                       checked={paymentMethod === value}
                       onChange={() => setPaymentMethod(value)}
-                      className="accent-[#203f2e]"
+                      className="accent-[var(--color-brand-ink)]"
                     />
                     {label}
                   </label>
                 ))}
               </div>
-              {paymentOptions?.length === 0 && <p className="text-sm text-[#35473b]">Payment options are unavailable for the current cart.</p>}
+              {isBuyNow && quotePending && <p className="mt-3 text-sm text-[#4b5c56]" role="status">Confirming current product price, delivery and payment options…</p>}
+              {isBuyNow && quoteError && <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-red-700" role="alert">
+                <span>{quoteError}</span>
+                <button type="button" className="font-semibold underline" onClick={() => setQuoteRefreshNonce(value => value + 1)}>Retry quote</button>
+              </div>}
+              {effectivePaymentOptions?.length === 0 && <p className="text-sm text-[#35473b]">Payment options are unavailable for this order.</p>}
 
               <label className="mt-4 grid gap-1 text-sm font-medium text-[#35473b]">
                 Delivery note (optional)
                 <textarea
-                  className="rounded-lg border border-[#d8ded4] px-3 py-2.5 text-sm focus:border-[#203f2e] focus:outline-none"
+                  className="rounded-lg border border-[#d8ded4] px-3 py-2.5 text-sm focus:border-[var(--color-brand-ink)] focus:outline-none"
                   rows="2"
                   maxLength={500}
                   placeholder="e.g. Leave package near the farm gate or call before delivery"
@@ -568,30 +803,30 @@ export default function CheckoutPage({ cartState }) {
 
             {hasMissingIdentifiers && (
               <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="alert">
-                One or more items in your cart are missing a product or pack ID. Return to the catalog to select a valid pack size.
+                {isBuyNow ? 'The selected product pack is missing its product or pack ID. Return to the product page and select it again.' : 'One or more items in your cart are missing a product or pack ID. Return to the catalog to select a valid pack size.'}
               </p>
             )}
             {profileStatus === 'incomplete' && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
                 Complete your first and last name and save a complete default delivery address before placing an order.{' '}
-                <Link className="font-semibold underline" to="/account">Open your account</Link>
+                <Link className="font-semibold underline" to="/account" state={{ from: { pathname: location.pathname, search: location.search, state: location.state } }}>Open your account</Link>
               </div>
             )}
-            {(error || cartError) && (
+            {(error || (!isBuyNow && cartError)) && (
               <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">
-                {error || cartError}
+                {error || (!isBuyNow ? cartError : '')}
               </p>
             )}
 
-            {cart.some((item) => item.inStock === false) && (
+            {cartHasUnavailableItems && (
               <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
-                ⚠️ Some items in your order are currently out of stock. Please remove them before placing your order.
+                ⚠️ {isBuyNow ? 'This product pack is currently out of stock. Return to the product page and select another pack.' : 'Some items in your order are currently out of stock. Please remove them before placing your order.'}
               </div>
             )}
 
             <Button
               type="submit"
-              disabled={submitting || cartLoading || guestMigrationPending || profileStatus !== 'complete' || !cart.length || hasMissingIdentifiers || cart.some((item) => item.inStock === false)}
+              disabled={submitting || (!isBuyNow && cartLoading) || (!isBuyNow && guestMigrationPending) || profileStatus !== 'complete' || !checkoutItems.length || hasMissingIdentifiers || cartHasUnavailableItems || (isBuyNow && (!quoteReady || quotePending))}
               className="w-full justify-center py-3.5 text-base font-bold"
             >
               {submitting ? (
@@ -600,7 +835,7 @@ export default function CheckoutPage({ cartState }) {
                 </>
               ) : (
                 <>
-                  Place order {paymentMethod === 'COD' ? '(Cash on Delivery)' : 'now'} <CheckCircle2 size={18} />
+                  {isBuyNow ? 'Buy now' : 'Place order'} {paymentMethod === 'COD' ? '(Cash on Delivery)' : 'now'} <CheckCircle2 size={18} />
                 </>
               )}
             </Button>
@@ -608,17 +843,19 @@ export default function CheckoutPage({ cartState }) {
 
           {/* Right Column: Order Summary & Coupon Offers */}
           <aside className="h-fit space-y-5 rounded-2xl border border-[#e7e9df] bg-white p-5 sm:p-6 shadow-sm">
-            <h2 className="flex items-center gap-2 text-xl font-bold text-[#253b2b]">
+            <h2 className="flex items-center gap-2 text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">
               <ShoppingBag size={20} /> Order & Payment Summary
             </h2>
 
             {/* Cart Items List */}
             <div className="max-h-72 space-y-3 overflow-y-auto divide-y divide-[#f0f2eb] pr-1">
-              {cart.map((item) => (
+              {checkoutItems.map((item) => (
                 <div key={`${item.id}-${item.size}`} className="flex justify-between gap-3 pt-3 first:pt-0 text-sm">
+                  <ProductImage image={item.imageVariants?.[0]} fallback={item.image} usage="thumbnail"
+                    alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg border border-[#e7e9df] object-contain" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-[#253b2b] truncate">{item.name}</p>
-                    <p className="text-xs text-[#68798b]">
+                    <p className="font-semibold text-[var(--color-brand-ink)] truncate">{item.name}</p>
+                    <p className="text-xs text-[#4b5c56]">
                       Pack: {item.size} × {item.quantity}
                     </p>
                     {item.inStock === false && (
@@ -627,14 +864,14 @@ export default function CheckoutPage({ cartState }) {
                       </span>
                     )}
                   </div>
-                  <b className="shrink-0 text-[#253b2b]">{item.inStock === false ? 'Unavailable' : formatPrice(item.lineTotal ?? item.price * item.quantity)}</b>
+                  <b className="shrink-0 text-[var(--color-brand-ink)]">{item.inStock === false ? 'Unavailable' : isBuyNow && quotePending ? 'Updating…' : formatPrice(isBuyNow ? checkoutQuote?.items?.find((line) => String(line.productId) === String(item.apiId) && String(line.variantId) === String(item.variantId))?.lineTotal ?? item.lineTotal : item.lineTotal ?? item.price * item.quantity)}</b>
                 </div>
               ))}
             </div>
 
             {/* Coupons & Offers Section */}
             <div className="border-t border-[#f0f2eb] pt-4">
-              {couponCode ? (
+              {activeCouponCode ? (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -644,14 +881,14 @@ export default function CheckoutPage({ cartState }) {
                       <div>
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono text-sm font-bold tracking-wider text-emerald-900">
-                            {couponCode}
+                            {activeCouponCode}
                           </span>
                           <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
                             APPLIED
                           </span>
                         </div>
                         <p className="text-xs text-emerald-700">
-                          You saved {formatPrice(discountAmount)} on this order!
+                          You saved {formatPrice(displayDiscount)} on this order!
                         </p>
                       </div>
                     </div>
@@ -669,7 +906,7 @@ export default function CheckoutPage({ cartState }) {
                 <div className="rounded-xl border border-[#e7e9df] bg-[#fafbf9] p-3.5">
                   <label
                     htmlFor="checkout-coupon"
-                    className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#203f2e]"
+                    className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-brand-ink)]"
                   >
                     <Tag size={13} /> Apply Coupon
                   </label>
@@ -687,13 +924,13 @@ export default function CheckoutPage({ cartState }) {
                       }}
                       placeholder="Enter coupon code"
                       maxLength={30}
-                      className="min-w-0 flex-1 rounded-lg border border-[#d8ded4] bg-white px-3 py-2 text-xs font-bold tracking-wider uppercase text-[#203f2e] placeholder:normal-case placeholder:font-normal placeholder:tracking-normal placeholder:text-[#94a3b8] focus:border-[#203f2e] focus:outline-none"
+                      className="min-w-0 flex-1 rounded-lg border border-[#d8ded4] bg-white px-3 py-2 text-xs font-bold tracking-wider uppercase text-[var(--color-brand-ink)] placeholder:normal-case placeholder:font-normal placeholder:tracking-normal placeholder:text-[#94a3b8] focus:border-[var(--color-brand-ink)] focus:outline-none"
                     />
                     <button
                       type="button"
                       disabled={applyingCoupon || !couponInput.trim()}
                       onClick={() => handleApplyCoupon()}
-                      className="rounded-lg bg-[#203f2e] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2b533d] disabled:opacity-50"
+                      className="rounded-lg bg-[var(--color-brand-ink)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2b533d] disabled:opacity-50"
                     >
                       {applyingCoupon ? 'Applying…' : 'Apply'}
                     </button>
@@ -719,10 +956,10 @@ export default function CheckoutPage({ cartState }) {
                       <button
                         type="button"
                         onClick={() => setShowOffersDropdown(!showOffersDropdown)}
-                        className="flex w-full items-center justify-between text-xs font-semibold text-[#203f2e] transition-colors hover:text-[#2b533d]"
+                        className="flex w-full items-center justify-between text-xs font-semibold text-[var(--color-brand-ink)] transition-colors hover:text-[#2b533d]"
                       >
                         <span className="flex items-center gap-1.5">
-                          <Percent size={13} className="text-[#203f2e]" />
+                          <Percent size={13} className="text-[var(--color-brand-ink)]" />
                           View available offers ({coupons.length})
                         </span>
                         {showOffersDropdown ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -732,31 +969,31 @@ export default function CheckoutPage({ cartState }) {
                         <div className="mt-2.5 space-y-2 max-h-60 overflow-y-auto pr-1">
                           {coupons.map((c) => {
                             const minReq = Number(c.minimumPurchase || 0)
-                            const meetsMin = subtotal >= minReq
+                            const meetsMin = displaySubtotal >= minReq
                             return (
                               <div
                                 key={c._id || c.code}
-                                className="flex items-start justify-between gap-3 rounded-lg border border-dashed border-[#203f2e]/30 bg-white p-2.5 transition-colors hover:bg-[#f6f8f4]"
+                                className="flex items-start justify-between gap-3 rounded-lg border border-dashed border-[var(--color-brand-ink)]/30 bg-white p-2.5 transition-colors hover:bg-[#f6f8f4]"
                               >
                                 <div>
                                   <div className="flex items-center gap-2">
-                                    <span className="rounded bg-[#eef1e8] px-2 py-0.5 font-mono text-xs font-bold text-[#203f2e]">
+                                    <span className="rounded bg-[#eef1e8] px-2 py-0.5 font-mono text-xs font-bold text-[var(--color-brand-ink)]">
                                       {c.code}
                                     </span>
-                                    <span className="text-xs font-bold text-[#203f2e]">
+                                    <span className="text-xs font-bold text-[var(--color-brand-ink)]">
                                       {String(c.valueType || '').toLowerCase() === 'percentage'
                                         ? `${c.value}% OFF`
                                         : `₹${c.value} OFF`}
                                     </span>
                                   </div>
-                                  <p className="mt-1 text-[11px] text-[#68798b]">
+                                  <p className="mt-1 text-[11px] text-[#4b5c56]">
                                     {minReq > 0
                                       ? `Valid on orders above ₹${minReq.toLocaleString('en-IN')}`
                                       : 'No minimum order required'}
                                   </p>
                                   {!meetsMin && (
-                                    <p className="mt-0.5 text-[10px] font-medium text-amber-700">
-                                      Add ₹{(minReq - subtotal).toLocaleString('en-IN')} more to unlock
+                                    <p className="mt-0.5 text-[11px] font-medium text-amber-700">
+                                      Add ₹{(minReq - displaySubtotal).toLocaleString('en-IN')} more to unlock
                                     </p>
                                   )}
                                 </div>
@@ -765,7 +1002,7 @@ export default function CheckoutPage({ cartState }) {
                                   type="button"
                                   disabled={applyingCoupon || !meetsMin}
                                   onClick={() => handleApplyCoupon(c.code)}
-                                  className="shrink-0 rounded-md bg-[#203f2e] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#2b533d] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
+                                  className="shrink-0 rounded-md bg-[var(--color-brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#2b533d] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
                                 >
                                   {applyingCoupon ? '…' : 'APPLY'}
                                 </button>
@@ -782,25 +1019,31 @@ export default function CheckoutPage({ cartState }) {
 
             {/* Price & Payment Breakdown */}
             <div className="space-y-2 border-t border-[#f0f2eb] pt-4 text-sm">
-              <div className="flex justify-between text-[#68798b]">
+              <div className="flex justify-between text-[#4b5c56]">
                 <span>Items Subtotal</span>
-                <span className="font-medium text-[#203f2e]">{cartHasUnavailableItems ? 'Unavailable' : formatPrice(subtotal)}</span>
+                <span className="font-medium text-[var(--color-brand-ink)]">{cartHasUnavailableItems ? 'Unavailable' : quotePending && isBuyNow ? 'Confirming…' : formatPrice(displaySubtotal)}</span>
               </div>
-              {discountAmount > 0 && (
+              {displayDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700">
                   <span className="flex items-center gap-1 font-medium">
-                    Coupon Discount ({couponCode})
+                    Coupon Discount (<span className="font-mono-md">{activeCouponCode}</span>)
                   </span>
-                  <span className="font-semibold">−{formatPrice(discountAmount)}</span>
+                  <span className="font-semibold">−{formatPrice(displayDiscount)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-[#68798b]">
+              <div className="flex justify-between text-[#4b5c56]">
                 <span>Delivery Charges</span>
-                <span className="font-semibold text-emerald-700">FREE</span>
+                <span className={`font-semibold ${displayDeliveryCharge === 0 ? 'text-emerald-700' : 'text-[var(--color-brand-ink)]'}`}>{isBuyNow && quotePending ? 'Confirming…' : formatPrice(displayDeliveryCharge)}</span>
               </div>
-              <div className="flex justify-between border-t border-[#f0f2eb] pt-3 text-base font-bold text-[#203f2e]">
+              {displayCodCharge > 0 && paymentMethod === 'COD' && (
+                <div className="flex justify-between text-[#4b5c56]">
+                  <span>Cash on Delivery fee</span>
+                  <span className="font-medium text-[var(--color-brand-ink)]">{formatPrice(displayCodCharge)}</span>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-[#f0f2eb] pt-3 text-base font-bold text-[var(--color-brand-ink)]">
                 <span>Total Amount</span>
-                <span className="text-xl font-extrabold text-[#1d422f]">{cartHasUnavailableItems ? 'Unavailable' : formatPrice(total)}</span>
+                <span className="text-xl font-extrabold text-[#1d422f]">{cartHasUnavailableItems ? 'Unavailable' : quotePending && isBuyNow ? 'Confirming…' : formatPrice(displayTotal)}</span>
               </div>
               {!cartHasUnavailableItems && calculatedSavings > 0 && (
                 <div className="mt-2.5 flex items-center justify-between rounded-xl bg-[#edf7ee] px-3.5 py-2.5 border border-[#cbe4cf] text-xs">
@@ -812,9 +1055,9 @@ export default function CheckoutPage({ cartState }) {
                   </span>
                 </div>
               )}
-              <p className="text-right text-xs text-[#68798b]">
+              <p className="text-right text-xs text-[#4b5c56]">
                 Payment method:{' '}
-                <b className="text-[#203f2e]">
+                <b className="text-[var(--color-brand-ink)]">
                   {paymentMethod === 'COD' ? 'Cash on Delivery' : 'Online Payment'}
                 </b>
               </p>

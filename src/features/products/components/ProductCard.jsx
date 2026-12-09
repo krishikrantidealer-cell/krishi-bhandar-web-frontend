@@ -1,3 +1,4 @@
+import ProductImage from './ProductImage'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
@@ -5,6 +6,7 @@ import { Check, ChevronDown, Heart } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useLocation } from 'react-router-dom'
 import { formatPrice } from '../formatPrice'
+import Badge from '../../../components/ui/Badge'
 import AddToCartModal from './AddToCartModal'
 import './ProductCard.css'
 import { wishlistItemKey } from '../../wishlist/hooks/useWishlist'
@@ -107,11 +109,7 @@ export default function ProductCard({ product, index, onAdd, wishlist, onWishlis
     <>
       <motion.article
         className={`product-card ${isDropdownOpen ? 'has-open-dropdown' : ''}`}
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
         whileHover={{ y: -4, transition: { duration: 0.16, delay: 0 } }}
-        viewport={{ once: true, amount: .15 }}
-        transition={{ duration: .38, delay: index * .045 }}
       >
         <Link
           className={`product-visual product-${product.tone}`}
@@ -119,10 +117,11 @@ export default function ProductCard({ product, index, onAdd, wishlist, onWishlis
           state={{ from: `${location.pathname}${location.search}${location.hash}` }}
           aria-label={`View ${product.name} details`}
         >
-          <img src={product.image} alt={product.name} width="600" height="450" loading="lazy" />
-          <span className="product-badge absolute top-3 left-3 z-10 rounded-full bg-[#9C412B] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white pointer-events-none">
+          <ProductImage image={product.imageVariants?.[0]} fallback={product.image} usage="card" alt={product.name}
+            sizes="auto, (max-width: 640px) 50vw, 320px" width="600" height="450" loading="lazy" />
+          <Badge variant="discount" size="sm" className="product-badge absolute top-3 left-3 z-10 pointer-events-none">
             {product.badge || (product.bogo ? 'BUY 1 GET 1' : `${percentOff}% OFF`)}
-          </span>
+          </Badge>
           <button
             type="button"
             className={`wishlist-button absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md transition-transform duration-200 hover:scale-105 active:scale-95 ${
@@ -145,7 +144,7 @@ export default function ProductCard({ product, index, onAdd, wishlist, onWishlis
         </Link>
         <div className="product-content">
           <span className="product-brand">{product.brand || 'EBS'}</span>
-          <span className="product-category">{product.category.toUpperCase()}</span>
+          {product.category && <Badge variant="category" className="product-category">{product.category.toUpperCase()}</Badge>}
           <h3>
             <Link
               to={`/products/${product.id}`}
@@ -227,9 +226,9 @@ export default function ProductCard({ product, index, onAdd, wishlist, onWishlis
             )}
           </div>
           <div className="product-price-row"><b>{formatPrice(price)}</b></div>
-          <div className="product-saving text-[10px]">
+          <div className="product-saving">
             <span>MRP <s>{formatPrice(mrp)}</s></span>
-            <b className="text-[10px]">Save {formatPrice(savings)} ({percentOff}%)</b>
+            <b>Save {formatPrice(savings)} ({percentOff}%)</b>
           </div>
           <button className="add-button" onClick={() => setIsModalOpen(true)} disabled={!isInStock}>
             {isInStock ? 'Add to cart' : 'Out of stock'}

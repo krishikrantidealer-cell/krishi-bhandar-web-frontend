@@ -1,3 +1,4 @@
+import ProductImage from '../features/products/components/ProductImage'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import {
@@ -112,9 +113,9 @@ export default function OrderDetailPage() {
     return (
       <main className="section-shell py-16" role="status">
         <div className="mx-auto max-w-xl text-center">
-          <div className="inline-flex h-12 w-12 animate-spin items-center justify-center rounded-full border-4 border-[#203f2e] border-t-transparent text-[#203f2e]" />
-          <h2 className="mt-4 text-lg font-bold text-[#203f2e]">Loading order details…</h2>
-          <p className="mt-1 text-sm text-[#68798b]">Retrieving real-time dispatch and delivery data.</p>
+          <div className="inline-flex h-12 w-12 animate-spin items-center justify-center rounded-full border-4 border-[var(--color-brand-ink)] border-t-transparent text-[var(--color-brand-ink)]" />
+          <h2 className="mt-4 text-lg font-bold text-[var(--color-brand-ink)]">Loading order details…</h2>
+          <p className="mt-1 text-sm text-[#4b5c56]">Retrieving real-time dispatch and delivery data.</p>
         </div>
       </main>
     )
@@ -128,23 +129,23 @@ export default function OrderDetailPage() {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600">
             <AlertCircle size={28} />
           </div>
-          <h1 className="text-xl font-bold text-[#203f2e]">Unable to View Order</h1>
-          <p className="my-3 text-sm text-[#68798b]" role="alert">{error}</p>
+          <h1 className="text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">Unable to View Order</h1>
+          <p className="my-3 text-sm text-[#4b5c56]" role="alert">{error}</p>
           {isAuthIssue && (
-            <p className="mb-5 text-xs text-[#68798b]">
+            <p className="mb-5 text-xs text-[#4b5c56]">
               Orders are protected for your account security. Please sign in with your registered phone number.
             </p>
           )}
           <div className="flex flex-wrap justify-center gap-3">
             <Link
               to="/account"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#203f2e] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2b533d]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-brand-ink)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2b533d]"
             >
               Go to Account
             </Link>
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#d6dacb] bg-white px-5 py-2.5 text-sm font-semibold text-[#203f2e] transition-colors hover:bg-[#eef1e8]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#d6dacb] bg-white px-5 py-2.5 text-sm font-semibold text-[var(--color-brand-ink)] transition-colors hover:bg-[#eef1e8]"
             >
               Return to Store
             </Link>
@@ -169,13 +170,13 @@ export default function OrderDetailPage() {
         <div className="flex items-center justify-between">
           <Link
             to={session?.token ? '/account' : '/'}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#203f2e] transition-colors hover:text-[#31583d]"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-brand-ink)] transition-colors hover:text-[#31583d]"
           >
             <ArrowLeft size={16} />
             {session?.token ? 'Back to My Account' : 'Back to Store'}
           </Link>
-          <span className="text-xs text-[#68798b]">
-            Order Ref: <code className="font-mono font-bold text-[#203f2e]">{order._id || id}</code>
+          <span className="text-xs text-[#4b5c56]">
+            Order Ref: <code className="font-mono font-bold text-[var(--color-brand-ink)]">{order._id || id}</code>
           </span>
         </div>
 
@@ -185,19 +186,19 @@ export default function OrderDetailPage() {
             <div className="flex items-start gap-3.5">
               <div
                 className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
-                  isCancelled ? 'bg-red-100 text-red-600' : 'bg-[#eef1e8] text-[#203f2e]'
+                  isCancelled ? 'bg-red-100 text-red-600' : 'bg-[#eef1e8] text-[var(--color-brand-ink)]'
                 }`}
               >
                 {isCancelled ? <XCircle size={28} /> : <PackageCheck size={28} />}
               </div>
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#68798b]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#4b5c56]">
                   {isCancelled ? 'Order Cancelled' : 'Order Status'}
                 </span>
-                <h1 className="text-2xl font-bold text-[#203f2e]">
+                <h1 className="text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">
                   {order.name || `Order #${String(order._id || id).slice(-8)}`}
                 </h1>
-                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#68798b]">
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#4b5c56]">
                   <Calendar size={13} />
                   Placed on {order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Recently'}
                 </p>
@@ -216,8 +217,8 @@ export default function OrderDetailPage() {
               >
                 {trackingLabel}
               </span>
-              <span className="text-xs font-semibold text-[#68798b]">
-                Payment: <b className="text-[#203f2e]">{order.paymentMethod || 'COD'}</b>
+              <span className="text-xs font-semibold text-[#4b5c56]">
+                Payment: <b className="text-[var(--color-brand-ink)]">{order.paymentMethod || 'COD'}</b>
               </span>
             </div>
           </div>
@@ -226,7 +227,7 @@ export default function OrderDetailPage() {
           {!isCancelled ? (
             <div className="pt-6 space-y-4">
               {trackingMessage && (
-                <p className="text-xs font-medium text-[#475569]">{trackingMessage}</p>
+                <p className="text-xs font-medium text-[var(--color-brand-muted)]">{trackingMessage}</p>
               )}
               <h2 className="sr-only">Order Progress</h2>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-6">
@@ -238,16 +239,16 @@ export default function OrderDetailPage() {
                       <div
                         className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors ${
                           isDone
-                            ? 'border-[#203f2e] bg-[#203f2e] text-white'
-                            : 'border-[#d6dacb] bg-white text-[#94a3b8]'
+                            ? 'border-[var(--color-brand-ink)] bg-[var(--color-brand-ink)] text-white'
+                            : 'border-[#d6dacb] bg-white text-[var(--color-brand-muted)]'
                         } ${isCurrent ? 'ring-4 ring-[#eef1e8]' : ''}`}
                       >
                         {isDone ? <CheckCircle2 size={18} /> : <span className="text-xs font-bold">{idx + 1}</span>}
                       </div>
-                      <span className={`mt-2 text-xs font-bold ${isDone ? 'text-[#203f2e]' : 'text-[#68798b]'}`}>
+                      <span className={`mt-2 text-xs font-bold ${isDone ? 'text-[#123b2a]' : 'text-[#4b5c56]'}`}>
                         {step.label}
                       </span>
-                      <span className="hidden sm:inline mt-0.5 text-[11px] text-[#94a3b8]">
+                      <span className="hidden sm:inline mt-0.5 text-[11px] text-[var(--color-brand-muted)]">
                         {step.desc}
                       </span>
                     </div>
@@ -258,8 +259,8 @@ export default function OrderDetailPage() {
                 <div className="rounded-xl border border-[#eef1e8] bg-[#fafbf9] p-3 text-xs space-y-1.5">
                   {trackingTimeline.map((entry, idx) => (
                     <div key={`${entry.status}-${idx}`} className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#203f2e]">{entry.label || entry.status}</span>
-                      <span className="text-[#68798b]">
+                      <span className="font-semibold text-[var(--color-brand-ink)]">{entry.label || entry.status}</span>
+                      <span className="text-[#4b5c56]">
                         {entry.occurredAt ? new Date(entry.occurredAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}
                       </span>
                     </div>
@@ -280,7 +281,7 @@ export default function OrderDetailPage() {
         <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
           {/* Order Items */}
           <section className="rounded-2xl border border-[#e7e9df] bg-white p-6 shadow-sm">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-[#203f2e] border-b border-[#f0f2eb] pb-3">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--color-brand-ink)] border-b border-[#f0f2eb] pb-3">
               <ShoppingBag size={18} />
               Ordered Items ({(order.lineItems || []).length})
             </h2>
@@ -293,30 +294,31 @@ export default function OrderDetailPage() {
                 return (
                   <div key={item.itemOrderId || item._id || item.sku || index} className="flex gap-4 py-4">
                     {item.image ? (
-                      <img
-                        src={item.image}
+                      <ProductImage
+                        fallback={item.image}
+                        usage="thumbnail"
                         alt={item.name || 'Product'}
                         className="h-16 w-16 shrink-0 rounded-xl border border-[#e7e9df] object-cover"
                       />
                     ) : (
-                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#e7e9df] bg-[#f8faf6] text-[#203f2e]">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#e7e9df] bg-[#f8faf6] text-[var(--color-brand-ink)]">
                         <Package size={24} />
                       </div>
                     )}
                     <div className="flex flex-1 flex-col justify-between">
                       <div>
-                        <h3 className="text-sm font-bold text-[#203f2e] leading-snug">
+                        <h3 className="text-[length:var(--type-support)] font-bold text-[var(--color-brand-ink)] leading-[var(--type-support-lh)]">
                           {item.name || item.title || 'Agricultural Product'}
                         </h3>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#68798b]">
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#4b5c56]">
                           {item.sku && <span>SKU: <code className="font-mono font-medium">{item.sku}</code></span>}
                           {item.variantLabel && <span>· Size: {item.variantLabel}</span>}
                           <span>· Qty: <b>{itemQty}</b></span>
                         </div>
                       </div>
                       <div className="mt-2 flex items-center justify-between text-sm">
-                        <span className="text-xs text-[#68798b]">{formatPrice(itemPrice)} each</span>
-                        <span className="font-bold text-[#203f2e]">{formatPrice(itemTotal)}</span>
+                        <span className="text-xs text-[#4b5c56]">{formatPrice(itemPrice)} each</span>
+                        <span className="font-bold text-[var(--color-brand-ink)]">{formatPrice(itemTotal)}</span>
                       </div>
                     </div>
                   </div>
@@ -326,9 +328,9 @@ export default function OrderDetailPage() {
 
             {/* Price Breakdown */}
             <div className="mt-4 border-t border-[#f0f2eb] pt-4 space-y-2 text-sm">
-              <div className="flex justify-between text-[#68798b]">
+              <div className="flex justify-between text-[#4b5c56]">
                 <span>Items Subtotal</span>
-                <span className="font-medium text-[#203f2e]">
+                <span className="font-medium text-[var(--color-brand-ink)]">
                   {formatPrice(order.subtotal ?? order.total ?? 0)}
                 </span>
               </div>
@@ -338,19 +340,19 @@ export default function OrderDetailPage() {
                   <span className="font-medium">−{formatPrice(order.discountAmount)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-[#68798b]">
+              <div className="flex justify-between text-[#4b5c56]">
                 <span>Shipping & Delivery</span>
-                <span className="font-medium text-[#203f2e]">
+                <span className="font-medium text-[var(--color-brand-ink)]">
                   {formatPrice(order.shipping ?? 0)}
                 </span>
               </div>
               {order.taxes !== undefined && order.taxes !== null && (
-                <div className="flex justify-between text-[#68798b]">
+                <div className="flex justify-between text-[#4b5c56]">
                   <span>{order.financialSummary ? 'GST included' : 'Tax'}</span>
-                  <span className="font-medium text-[#203f2e]">{formatPrice(order.taxes)}</span>
+                  <span className="font-medium text-[var(--color-brand-ink)]">{formatPrice(order.taxes)}</span>
                 </div>
               )}
-              <div className="flex justify-between border-t border-[#f0f2eb] pt-3 text-base font-bold text-[#203f2e]">
+              <div className="flex justify-between border-t border-[#f0f2eb] pt-3 text-base font-bold text-[var(--color-brand-ink)]">
                 <span>Grand Total</span>
                 <span className="text-lg">{formatPrice(order.total ?? 0)}</span>
               </div>
@@ -361,15 +363,15 @@ export default function OrderDetailPage() {
           <div className="space-y-6">
             {/* Delivery Address */}
             <section className="rounded-2xl border border-[#e7e9df] bg-white p-5 shadow-sm">
-              <h2 className="flex items-center gap-2 text-base font-bold text-[#203f2e] border-b border-[#f0f2eb] pb-3">
+              <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-brand-ink)] border-b border-[#f0f2eb] pb-3">
                 <MapPin size={18} />
                 Delivery Address
               </h2>
               <div className="mt-3 text-xs leading-relaxed text-[#35473b]">
-                <p className="mb-2 text-[11px] text-[#68798b]">
+                <p className="mb-2 text-[11px] text-[#4b5c56]">
                   Delivery address recorded for this order. Changes to your saved addresses will not change this destination.
                 </p>
-                {shipping.name && <p className="font-bold text-sm text-[#203f2e]">{shipping.name}</p>}
+                {shipping.name && <p className="font-bold text-sm text-[var(--color-brand-ink)]">{shipping.name}</p>}
                 <p className="mt-1">
                   {[shipping.street, shipping.address1, shipping.address2, shipping.villageArea].filter(Boolean).join(', ') || 'Address on file'}
                 </p>
@@ -377,15 +379,15 @@ export default function OrderDetailPage() {
                   {[shipping.city, shipping.state, shipping.pincode, shipping.country || 'India'].filter(Boolean).join(', ')}
                 </p>
                 {shipping.phone && (
-                  <p className="mt-2 flex items-center gap-1.5 font-medium text-[#203f2e]">
+                  <p className="mt-2 flex items-center gap-1.5 font-medium text-[var(--color-brand-ink)]">
                     <Phone size={13} />
                     +91 {String(shipping.phone).slice(-10)}
                   </p>
                 )}
               </div>
               {order.notes && (
-                <div className="mt-3 rounded-xl bg-[#fafbf9] border border-[#e8ece3] p-2.5 text-xs text-[#68798b]">
-                  <span className="font-bold text-[#203f2e]">Delivery Note: </span>
+                <div className="mt-3 rounded-xl bg-[#fafbf9] border border-[#e8ece3] p-2.5 text-xs text-[#4b5c56]">
+                  <span className="font-bold text-[var(--color-brand-ink)]">Delivery Note: </span>
                   {order.notes}
                 </div>
               )}
@@ -393,14 +395,14 @@ export default function OrderDetailPage() {
 
             {/* Payment & Actions */}
             <section className="rounded-2xl border border-[#e7e9df] bg-white p-5 shadow-sm">
-              <h2 className="flex items-center gap-2 text-base font-bold text-[#203f2e] border-b border-[#f0f2eb] pb-3">
+              <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-brand-ink)] border-b border-[#f0f2eb] pb-3">
                 <CreditCard size={18} />
                 Payment Summary
               </h2>
               <div className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-[#68798b]">Method:</span>
-                  <span className="font-bold text-[#203f2e]">
+                  <span className="text-[#4b5c56]">Method:</span>
+                  <span className="font-bold text-[var(--color-brand-ink)]">
                     {order.paymentMethod === 'PARTIAL'
                       ? 'Partial Payment (10% Online Advance + Balance Offline at Delivery)'
                       : order.paymentMethod === 'COD'
@@ -409,7 +411,7 @@ export default function OrderDetailPage() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#68798b]">Payment Status:</span>
+                  <span className="text-[#4b5c56]">Payment Status:</span>
                   <span
                     className={`font-bold capitalize ${
                       order.financialStatus === 'paid' ? 'text-green-700' : 'text-amber-700'
@@ -424,12 +426,12 @@ export default function OrderDetailPage() {
               <div className="mt-6 flex flex-col gap-2">
                 <Link
                   to="/"
-                  className="inline-flex w-full items-center justify-center rounded-xl bg-[#203f2e] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2b533d]"
+                  className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--color-brand-ink)] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2b533d]"
                 >
                   Continue Shopping
                 </Link>
 
-                <Link to="/contact" className="text-center text-xs font-semibold text-[#203f2e] underline">
+                <Link to="/contact" className="text-center text-xs font-semibold text-[var(--color-brand-ink)] underline">
                   Contact support about this order
                 </Link>
               </div>

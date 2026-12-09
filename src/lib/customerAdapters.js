@@ -1,4 +1,4 @@
-import { extractProductImages } from './catalogAdapter.js'
+import { extractProductImages, extractProductImageVariants } from './catalogAdapter.js'
 
 const amount = (value, fallback = 0) => {
   const number = Number(value)
@@ -85,10 +85,12 @@ export function getOrdersFromResponse(response) {
   return orders.map(order => getOrderFromResponse({ order })).filter(Boolean)
 }
 
-export function checkoutOrderPayload({ items, shippingAddress, couponCode, note, paymentType, idempotencyKey }) {
+export function checkoutOrderPayload({ items, shippingAddress, couponCode, note, paymentType, idempotencyKey, checkoutMode = 'CART', quoteId }) {
   return {
     paymentType,
     idempotencyKey,
+    checkoutMode,
+    ...(quoteId ? { quoteId } : {}),
     items: items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
     shippingAddress,
     billingAddress: { ...shippingAddress },
@@ -134,6 +136,7 @@ export function getCartFromResponse(response, products = []) {
       name: item.product?.title || item.name || item.title || product?.name || 'Unavailable product',
       category: item.category || product?.category || '',
       image: item.product ? extractProductImages(item.product)[0] : item.image || product?.image || '',
+      imageVariants: item.product ? extractProductImageVariants(item.product) : item.imageVariants || product?.imageVariants,
       size: item.variant?.label || item.variantTitle || item.option || item.pack || variant?.label || product?.size || 'Pack',
       price: livePrice,
       mrp: liveMrp,

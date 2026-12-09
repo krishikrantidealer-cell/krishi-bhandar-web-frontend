@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
+import ProductImage from '../features/products/components/ProductImage'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -136,17 +137,17 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
     }
   }
 
-  if (blogLoading) return <main className="min-h-[55vh] grid place-items-center text-[#1B3B2B]" role="status">Loading article…</main>
-  if (!post) return <main className="min-h-[55vh] grid place-items-center px-5 text-center"><div><h1 className="text-2xl font-bold text-[#1B3B2B]">{blogError ? 'Article unavailable' : 'Article not found'}</h1><p className="mt-2 text-[#667a69]">{blogError || 'This article may have been unpublished or moved.'}</p><Link className="mt-5 inline-flex text-[#1B3B2B] underline" to="/blogs">Browse published articles</Link></div></main>
+  if (blogLoading) return <main className="min-h-[55vh] grid place-items-center text-[#123b2a]" role="status">Loading article…</main>
+  if (!post) return <main className="min-h-[55vh] grid place-items-center px-5 text-center"><div><h1 className="text-2xl font-bold text-[#123b2a]">{blogError ? 'Article unavailable' : 'Article not found'}</h1><p className="mt-2 text-[#4b5c56]">{blogError || 'This article may have been unpublished or moved.'}</p><Link className="mt-5 inline-flex text-[#123b2a] underline" to="/blogs">Browse published articles</Link></div></main>
 
   return (
-    <main className="blog-detail-page bg-[#fcfbf7] min-h-screen text-[#1b2b20]">
+    <main className="blog-detail-page bg-[#fbfaf6] min-h-screen text-[#1b2b20]">
       {/* Top Breadcrumb & Navigation Bar */}
       <nav className="border-b border-[#e8ebe3] bg-white/80 backdrop-blur sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between text-xs sm:text-sm">
           <Link
             to="/#blog"
-            className="inline-flex items-center gap-1.5 text-[#1B3B2B] font-semibold hover:text-[#288e51] transition-colors"
+            className="inline-flex items-center gap-1.5 text-[#123b2a] font-semibold hover:text-[#288e51] transition-colors"
           >
             <ArrowLeft size={16} /> सभी ब्लॉग एवं सलाह (All Blogs)
           </Link>
@@ -154,7 +155,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             <button
               type="button"
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#d8ddd2] bg-white text-[#2D4836] font-medium text-xs hover:bg-[#eff5ee] transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#c8d3ca] bg-white text-[#2D4836] font-medium text-xs hover:bg-[#eff5ee] transition-all"
               aria-label="Share article"
             >
               {copied ? <Check size={14} className="text-green-600" /> : <Share2 size={14} />}
@@ -168,7 +169,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
         {/* Article Header (Title First, then meta, then image) */}
         <header className="mb-5 sm:mb-6">
           <div className="flex flex-wrap items-center gap-2 mb-2.5">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff5ee] text-[#1B3B2B] text-[11px] font-bold tracking-wide uppercase border border-[#d2dfd0]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff5ee] text-[#123b2a] text-[11px] font-bold tracking-wide uppercase border border-[#d2dfd0]">
               <Sparkles size={12} className="text-[#bd7b1d]" />
               <Link to={`/blogs?category=${encodeURIComponent(post.category)}`}>{post.category}</Link>
             </span>
@@ -182,7 +183,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#1B3B2B] leading-tight sm:leading-tight mb-2 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#123b2a] leading-tight sm:leading-tight mb-2 tracking-tight">
             {post.title}
           </h1>
 
@@ -202,7 +203,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
             <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10 flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-[#1B3B2B]/90 backdrop-blur text-white text-xs font-bold tracking-wide shadow-sm">
+              <span className="px-3 py-1 rounded-full bg-[#123b2a]/90 backdrop-blur text-white text-xs font-bold tracking-wide shadow-sm">
                 फसल: {post.crop}
               </span>
             </div>
@@ -223,7 +224,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             {/* Quick Takeaway / सारांश Callout */}
             {post.summary && (
               <section className="rounded-xl p-4 sm:p-5 bg-gradient-to-br from-[#f6f9f3] to-[#fbf7ee] border border-[#dce6d6] shadow-sm">
-                <div className="flex items-center gap-2 mb-2 text-[#1B3B2B] font-bold text-sm sm:text-base">
+                <div className="flex items-center gap-2 mb-2 text-[#123b2a] font-bold text-sm sm:text-base">
                   <BookOpen size={18} className="text-[#bd7b1d]" />
                   <span>मुख्य सारांश एवं तुरंत सलाह (Quick Summary)</span>
                 </div>
@@ -246,7 +247,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             {/* Symptoms & Identification */}
             {post.symptoms?.length > 0 && (
               <section className="bg-white rounded-xl p-4 sm:p-5 border border-[#e5e9de] shadow-sm">
-                <h2 className="text-lg sm:text-xl font-bold text-[#1B3B2B] mb-3 flex items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-bold text-[#123b2a] mb-3 flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#eff5ee] text-[#288e51] text-xs font-black">
                     1
                   </span>
@@ -271,7 +272,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             {/* Structured Table: Deficiency & Symptoms Diagnosis */}
             {post.deficiencyTable && (
               <section className="bg-white rounded-xl p-4 sm:p-5 border border-[#e5e9de] shadow-sm overflow-hidden">
-                <h2 className="text-lg sm:text-xl font-bold text-[#1B3B2B] mb-1.5 flex items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-bold text-[#123b2a] mb-1.5 flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#eff5ee] text-[#288e51] text-xs font-black">
                     2
                   </span>
@@ -284,7 +285,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
                 <div className="overflow-x-auto rounded-lg border border-[#d8e0d4]">
                   <table className="w-full text-left border-collapse text-xs sm:text-sm">
                     <thead>
-                      <tr className="bg-[#1B3B2B] text-white">
+                      <tr className="bg-[#123b2a] text-white">
                         {post.deficiencyTable.headers.map((h, i) => (
                           <th key={i} className="p-2.5 sm:p-3 font-semibold text-xs tracking-wider">
                             {h}
@@ -298,7 +299,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
                           key={rIdx}
                           className={rIdx % 2 === 0 ? 'bg-white hover:bg-[#f6f9f3]' : 'bg-[#fcfdfa] hover:bg-[#f6f9f3]'}
                         >
-                          <td className="p-2.5 sm:p-3 font-bold text-[#1B3B2B] align-top whitespace-nowrap">
+                          <td className="p-2.5 sm:p-3 font-bold text-[#123b2a] align-top whitespace-nowrap">
                             {row[0]}
                           </td>
                           <td className="p-2.5 sm:p-3 text-[#334235] align-top">
@@ -318,7 +319,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             {/* Causes Breakdown */}
             {post.causes?.length > 0 && (
               <section className="bg-white rounded-xl p-4 sm:p-5 border border-[#e5e9de] shadow-sm">
-                <h2 className="text-lg sm:text-xl font-bold text-[#1B3B2B] mb-3 flex items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-bold text-[#123b2a] mb-3 flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#eff5ee] text-[#288e51] text-xs font-black">
                     3
                   </span>
@@ -327,7 +328,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
                 <div className="space-y-3">
                   {post.causes.map((c, i) => (
                     <div key={i} className="p-3 rounded-lg bg-[#fbfcf9] border border-[#eaede4]">
-                      <h3 className="font-bold text-sm text-[#1B3B2B] mb-1">{c.title}</h3>
+                      <h3 className="font-bold text-sm text-[#123b2a] mb-1">{c.title}</h3>
                       <p className="text-xs sm:text-sm text-[#38483b] leading-relaxed">{c.desc}</p>
                     </div>
                   ))}
@@ -339,7 +340,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             {post.treatmentTable && (
               <section className="bg-white rounded-xl p-4 sm:p-5 border border-[#e5e9de] shadow-sm overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <h2 className="text-lg sm:text-xl font-bold text-[#1B3B2B] flex items-center gap-2">
+                  <h2 className="text-lg sm:text-xl font-bold text-[#123b2a] flex items-center gap-2">
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#eff5ee] text-[#288e51] text-xs font-black">
                       4
                     </span>
@@ -370,7 +371,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
                           key={rIdx}
                           className={rIdx % 2 === 0 ? 'bg-white hover:bg-[#f6f9f3]' : 'bg-[#fafcf7] hover:bg-[#f6f9f3]'}
                         >
-                          <td className="p-2.5 sm:p-3 font-bold text-[#1B3B2B] align-middle whitespace-nowrap">
+                          <td className="p-2.5 sm:p-3 font-bold text-[#123b2a] align-middle whitespace-nowrap">
                             {row[0]}
                           </td>
                           <td className="p-2.5 sm:p-3 text-[#38483b] align-middle">
@@ -411,7 +412,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             {/* Interactive FAQ Accordion */}
             {post.faqs?.length > 0 && (
               <section className="bg-white rounded-xl p-4 sm:p-5 border border-[#e5e9de] shadow-sm">
-                <h2 className="text-lg sm:text-xl font-bold text-[#1B3B2B] mb-3 flex items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-bold text-[#123b2a] mb-3 flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#eff5ee] text-[#288e51] text-xs font-black">
                     5
                   </span>
@@ -425,7 +426,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
                         <button
                           type="button"
                           onClick={() => setOpenFaq(isOpen ? null : index)}
-                          className="w-full text-left p-3.5 sm:p-4 flex items-center justify-between gap-3 text-xs sm:text-sm font-bold text-[#1B3B2B] hover:bg-[#fafcf8] transition-colors"
+                          className="w-full text-left p-3.5 sm:p-4 flex items-center justify-between gap-3 text-xs sm:text-sm font-bold text-[#123b2a] hover:bg-[#fafcf8] transition-colors"
                         >
                           <span className="flex items-center gap-2">
                             <span className="text-[#bd7b1d] font-bold">प्र.</span>
@@ -454,14 +455,14 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
           <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-14">
             {/* Quick Crop Fact Sheet */}
             <div className="bg-white rounded-xl p-4 border border-[#e4e9dd] shadow-sm">
-              <h3 className="font-bold text-sm text-[#1B3B2B] mb-3 pb-2 border-b border-[#edf1e8] flex items-center justify-between">
+              <h3 className="font-bold text-sm text-[#123b2a] mb-3 pb-2 border-b border-[#edf1e8] flex items-center justify-between">
                 <span>फसल त्वरित जानकारी</span>
                 <span className="text-[11px] font-normal text-[#6f7e71]">Fact Sheet</span>
               </h3>
               <dl className="space-y-2 text-xs">
                 <div className="flex justify-between py-1 border-b border-[#f4f7f1]">
                   <dt className="text-[#6c7b6e]">प्रभावित फसल:</dt>
-                  <dd className="font-bold text-[#1B3B2B]">{post.crop}</dd>
+                  <dd className="font-bold text-[#123b2a]">{post.crop}</dd>
                 </div>
                 <div className="flex justify-between py-1 border-b border-[#f4f7f1]">
                   <dt className="text-[#6c7b6e]">श्रेणी:</dt>
@@ -469,7 +470,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
                 </div>
                 <div className="flex justify-between py-1 border-b border-[#f4f7f1]">
                   <dt className="text-[#6c7b6e]">अध्ययन समय:</dt>
-                  <dd className="font-semibold text-[#1B3B2B]">{post.readTime}</dd>
+                  <dd className="font-semibold text-[#123b2a]">{post.readTime}</dd>
                 </div>
                 <div className="flex justify-between py-1">
                   <dt className="text-[#6c7b6e]">सत्यापन:</dt>
@@ -482,7 +483,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             {recommendedProducts.length > 0 && (
               <div className="bg-white rounded-xl p-4 border border-[#e4e9dd] shadow-sm">
                 <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#edf1e8]">
-                  <h3 className="font-bold text-sm text-[#1B3B2B] flex items-center gap-1.5">
+                  <h3 className="font-bold text-sm text-[#123b2a] flex items-center gap-1.5">
                     <ShoppingCart size={15} className="text-[#288e51]" />
                     <span>अनुशंसित दवाएं व उत्पाद</span>
                   </h3>
@@ -497,21 +498,24 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
                       key={prod.id}
                       className="flex items-center gap-3 p-2.5 rounded-lg border border-[#edf1e8] hover:border-[#c5d5c0] transition-colors bg-[#fafcf9]"
                     >
-                      <img
-                        src={prod.image}
+                      <ProductImage
+                        image={prod.imageVariants?.[0]}
+                        fallback={prod.image}
+                        usage="thumbnail"
+                        loading="lazy"
                         alt={prod.name}
                         className="w-14 h-14 object-cover rounded-lg bg-white border border-[#e6ebe0] shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         <Link
                           to={`/products/${prod.id}`}
-                          className="font-bold text-xs text-[#1B3B2B] hover:text-[#288e51] truncate block"
+                          className="font-bold text-xs text-[#123b2a] hover:text-[#288e51] truncate block"
                         >
                           {prod.name}
                         </Link>
                         <p className="text-[10px] text-[#69796b] truncate">{prod.detail}</p>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className="font-bold text-xs text-[#1B3B2B]">{formatPrice(prod.price)}</span>
+                          <span className="font-bold text-xs text-[#123b2a]">{formatPrice(prod.price)}</span>
                           {prod.mrp > prod.price && (
                             <span className="text-[10px] text-[#8e998f] line-through">
                               {formatPrice(prod.mrp)}
@@ -522,7 +526,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
                       <button
                         type="button"
                         onClick={() => onAddToCart?.(prod, prod.size)}
-                        className="p-2 rounded-full bg-[#1B3B2B] text-white hover:bg-[#288e51] transition-transform active:scale-95 shrink-0"
+                        className="p-2 rounded-full bg-[#123b2a] text-white hover:bg-[#288e51] transition-transform active:scale-95 shrink-0"
                         title="Add to cart"
                         aria-label={`Add ${prod.name} to cart`}
                       >
@@ -535,7 +539,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
             )}
 
             {/* Helpline / Advisory CTA */}
-            <div className="rounded-xl p-4 bg-gradient-to-br from-[#1B3B2B] to-[#274533] text-white shadow-sm">
+            <div className="rounded-xl p-4 bg-gradient-to-br from-[#123b2a] to-[#274533] text-white shadow-sm">
               <div className="flex items-center gap-2 mb-2 text-[#d9b15c] font-bold text-xs uppercase tracking-wider">
                 <PhoneCall size={14} />
                 <span>कृषि विशेषज्ञ हेल्पलाइन</span>
@@ -564,13 +568,13 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
                 <span className="text-xs font-bold text-[#bd7b1d] uppercase tracking-wider">
                   अन्य महत्वपूर्ण विषय
                 </span>
-                <h3 className="text-xl sm:text-2xl font-bold text-[#1B3B2B]">
+                <h3 className="text-xl sm:text-2xl font-bold text-[#123b2a]">
                   संबंधित फसल सलाह एवं ब्लॉग
                 </h3>
               </div>
               <Link
                 to="/#blog"
-                className="text-xs sm:text-sm font-bold text-[#1B3B2B] hover:text-[#288e51] flex items-center gap-1"
+                className="text-xs sm:text-sm font-bold text-[#123b2a] hover:text-[#288e51] flex items-center gap-1"
               >
                 सभी ब्लॉग देखें <ArrowRight size={15} />
               </Link>
@@ -607,7 +611,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
                       </span>
                       <Link
                         to={`/blogs/${relPost.slug}`}
-                        className="font-bold text-sm text-[#1B3B2B] hover:text-[#288e51] line-clamp-2 leading-snug"
+                        className="font-bold text-sm text-[#123b2a] hover:text-[#288e51] line-clamp-2 leading-snug"
                       >
                         {relPost.title}
                       </Link>

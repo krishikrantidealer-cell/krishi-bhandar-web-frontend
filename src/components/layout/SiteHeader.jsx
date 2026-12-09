@@ -73,16 +73,19 @@ export default function SiteHeader({
 
   return (
     <>
-      <div className="announcement flex items-center justify-center gap-2 px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-[.16em] sm:text-[11px]">
-        <Sprout size={14} /> Better inputs. Better harvests. Free delivery across India
-        {supportContent?.phoneNumbers?.[0]?.number && safeTelHref(supportContent.phoneNumbers[0].number) ? <><span className="hidden sm:inline">·</span><a className="hidden sm:inline" href={safeTelHref(supportContent.phoneNumbers[0].number)}>Questions? {supportContent.phoneNumbers[0].number}</a></> : null}
+      <div className="announcement px-3 py-2 text-center text-[11px] font-bold uppercase tracking-[.12em] leading-snug">
+        <span>
+          <Sprout size={14} className="mr-1.5 inline-block shrink-0 align-[-2px]" />
+          Better inputs. Better harvests. Free delivery across India
+        </span>
+        {supportContent?.phoneNumbers?.[0]?.number && safeTelHref(supportContent.phoneNumbers[0].number) ? <><span className="hidden sm:inline mx-1.5">·</span><a className="hidden sm:inline" href={safeTelHref(supportContent.phoneNumbers[0].number)}>Questions? {supportContent.phoneNumbers[0].number}</a></> : null}
       </div>
-      <header ref={headerRef} className="store-header sticky top-0 z-40 border-b border-[#e7e9df] bg-[#fbfaf6]/95 backdrop-blur-xl">
-        <div className="store-header-main mx-auto grid max-w-[1440px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-2.5 sm:px-7 lg:gap-7 lg:px-10">
+      <header ref={headerRef} className="store-header sticky top-0 z-40 border-b border-[#e2e8df] bg-[#fbfaf6]/95 backdrop-blur-xl">
+        <div className="store-header-main mx-auto grid max-w-[1680px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 sm:px-5 lg:gap-6 lg:px-6">
           <IconButton onClick={() => { setMobileNavOpen((open) => !open); setMenu('') }} className="mobile-menu-toggle" aria-label={mobileNavOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileNavOpen} aria-controls="store-navigation">
             {mobileNavOpen ? <X size={21} /> : <Menu size={21} />}
           </IconButton>
-          <a href="/" onClick={(event) => { event.preventDefault(); scrollTo('home') }} className="brand-lockup shrink-0" aria-label="Krishi Bhandar home"><img className="brand-logo" src="/krishi-bhandar-logo.png" alt="Krishi Bhandar" /></a>
+          <a href="/" onClick={(event) => { event.preventDefault(); scrollTo('home') }} className="brand-lockup shrink-0" aria-label="Krishi Bhandar home"><img className="brand-logo" src="/krishi-bhandar-logo.svg" alt="Krishi Bhandar" /></a>
           <SearchForm value={searchInput} onChange={setSearchInput} onSubmit={submitSearch} onClick={handleHeaderSearchClick} technicalSearch={technicalSearch} iconSize={17} />
           <div className="header-actions">
             <div className="language-wrap hidden sm:block">
@@ -97,7 +100,7 @@ export default function SiteHeader({
         </div>
         <div className="store-mobile-search"><SearchForm value={searchInput} onChange={setSearchInput} onSubmit={submitSearch} onClick={handleHeaderSearchClick} technicalSearch={technicalSearch} iconSize={16} /></div>
         <nav id="store-navigation" className={`store-navigation ${mobileNavOpen ? 'is-open' : ''}`} aria-label="Primary navigation">
-          <div className="store-navigation-inner mx-auto max-w-[1440px] px-4 sm:px-7 lg:px-10">
+          <div className="store-navigation-inner mx-auto max-w-[1680px] px-3 sm:px-5 lg:px-6">
             <div className="nav-mobile-utilities">
               <div className="language-wrap">
                 <IconButton onClick={() => setMenu(menu === 'language' ? '' : 'language')} aria-label="Choose language" aria-expanded={menu === 'language'}><span className="language-code">{language}</span><ChevronDown size={12} /></IconButton>
@@ -113,7 +116,12 @@ export default function SiteHeader({
                 <button className="nav-link" aria-expanded={menu === `nav:${group.label}`} onPointerDown={() => { toggleNavMenu(`nav:${group.label}`); setTechnicalSearch(false) }} onClick={(event) => { if (event.detail === 0) { toggleNavMenu(`nav:${group.label}`); setTechnicalSearch(false) } }}>{group.label}<ChevronDown size={13} /></button>
                 <div className="nav-dropdown">
                   <div className="nav-dropdown-heading"><span className="eyebrow">SHOP BY CATEGORY</span><b>{group.label}</b></div>
-                  {group.items.map((item) => <button key={item.path} onClick={() => browseNavCategory(item.path)}>{item.label}<ChevronRight size={13} /></button>)}
+                  {group.items.map((item) => (
+                    <button key={item.label} disabled={!item.path} onClick={() => browseNavCategory(item.path)}>
+                      <span>{item.label}{!item.path && <small className="nav-coming-soon">Coming soon</small>}</span>
+                      {item.path && <ChevronRight size={13} />}
+                    </button>
+                  ))}
                 </div>
               </div>
             ))}

@@ -18,9 +18,11 @@ export default function ProductShowcase({
     </>
   )
 
+  const hasActiveFilter = activeCategory && activeCategory !== 'All products'
+  if (!filteredProducts.length && !hasActiveFilter) return null
+
   return (
     <ProductCarouselSection
-      id="shop"
       title={title}
       description="Proven choices. Fair prices. Ready when your crops are."
       products={filteredProducts}
@@ -30,7 +32,7 @@ export default function ProductShowcase({
       onAddToCart={onAddToCart}
     >
 
-      {!filteredProducts.length && (
+      {!filteredProducts.length && hasActiveFilter && (
         <div className="empty-search">
           <Search size={24} />
           <h3>No matches just yet</h3>
