@@ -24,7 +24,7 @@ export default function SearchForm({
         onChange={(event) => onChange(event.target.value)}
         onFocus={onFocus}
         aria-label="Search products"
-        placeholder={technicalSearch ? 'Search by technical name' : 'Search products, categories or technical names'}
+        placeholder={technicalSearch ? 'Search by technical name' : 'Search products or technical names'}
       />
       <button className="search-submit" type="submit" aria-label="Search"><Search size={18} /></button>
     </form>

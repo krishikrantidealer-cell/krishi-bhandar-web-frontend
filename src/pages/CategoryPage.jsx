@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Leaf } from 'lucide-react'
+import Button from '../components/ui/Button'
 import ProductGrid from '../features/products/components/ProductGrid'
 import { storefrontApi } from '../lib/storefrontApi'
 import BannerImage from '../components/ui/BannerImage'
@@ -98,7 +99,7 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
     return () => { active = false }
   }, [detailType, detailId, bogoCollection, requestedCategory, page, sort, retry])
 
-  if (currentDetail?.error) return <main className="section-shell py-16"><p role="alert">{currentDetail.error}</p><button type="button" onClick={() => setDetailRetry((value) => value + 1)}>Try again</button></main>
+  if (currentDetail?.error) return <main className="section-shell py-16"><p role="alert" className="mb-4">{currentDetail.error}</p><Button variant="outline" size="sm" onClick={() => setDetailRetry((value) => value + 1)}>Try again</Button></main>
   if (!pageData) return <main className="section-shell py-16" role="status">Loading catalog…</main>
 
   const collectionProducts = categoryApiProducts || []
@@ -151,7 +152,7 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
         {categoryProductsLoading ? (
           <p className="py-10 text-center text-[var(--color-brand-muted)]" role="status">Loading products…</p>
         ) : productError ? (
-          <div className="py-10 text-center"><p role="alert">{productError}</p><button type="button" onClick={() => setRetry((value) => value + 1)}>Try again</button></div>
+          <div className="py-10 text-center"><p role="alert" className="mb-4">{productError}</p><Button variant="outline" size="sm" onClick={() => setRetry((value) => value + 1)}>Try again</Button></div>
         ) : collectionProducts.length ? (
           <ProductGrid key={slug} products={collectionProducts} ProductCard={ProductCard} wishlist={wishlist} onToggleWishlist={onToggleWishlist} onAddToCart={onAddToCart} className="collection-product-grid" />
         ) : (

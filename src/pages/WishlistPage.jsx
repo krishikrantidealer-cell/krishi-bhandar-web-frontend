@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Button from '../components/ui/Button'
 import { extractProductImages, extractProductImageVariants } from '../lib/catalogAdapter'
 import ProductImage from '../features/products/components/ProductImage'
 import { formatPrice } from '../features/products/formatPrice'
@@ -48,9 +49,15 @@ export default function WishlistPage({ state, onAddToCart, cartLoading }) {
               {item.variant.stock <= 0 && <p className="text-[length:var(--type-caption)] font-medium text-[var(--color-brand-error)]">Out of stock</p>}</div>
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" disabled={busy} className="text-[length:var(--type-support)] text-[var(--color-brand-muted)] underline hover:text-[var(--color-brand-ink)]" onClick={() => removeItem(item)}>Remove pack</button>
-              <button type="button" disabled={busy || cartLoading || !(item.variant.stock > 0)}
-                className="rounded-full bg-[var(--color-brand-forest)] px-4 py-2 text-[length:var(--type-button)] font-bold text-white transition-colors hover:bg-[var(--color-brand-forest-hover)] disabled:opacity-50"
-                onClick={() => addPack(item)}>Add pack to cart</button>
+              <Button
+                variant="primary"
+                size="md"
+                disabled={busy || cartLoading || !(item.variant.stock > 0)}
+                className="font-bold"
+                onClick={() => addPack(item)}
+              >
+                Add pack to cart
+              </Button>
             </div>
           </div>)}
         </section>

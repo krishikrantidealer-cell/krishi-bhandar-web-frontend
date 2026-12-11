@@ -1,6 +1,7 @@
 import React from 'react'
 import { safeMailtoHref, safeTelHref, safeWhatsappHref } from '../lib/supportLinks'
 import { useNavigate, Link } from 'react-router-dom'
+import './AboutPage.css'
 import {
   Truck,
   ShieldCheck,

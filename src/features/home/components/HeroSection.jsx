@@ -110,6 +110,8 @@ export default function HeroSection({ scrollTo, banners = [], onOpenBanner }) {
             medium={banner?.imageUrlMedium}
             fallback={heroImageUrl}
             alt={banner?.title || 'Krishi Bhandar promotional banner'}
+            loading="eager"
+            decoding="async"
             fetchPriority="high"
           />
         </div>

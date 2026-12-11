@@ -213,7 +213,7 @@ export default function SearchPage({
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 style={{ outline: 'none', border: 'none', boxShadow: 'none' }}
-                className="w-full bg-transparent py-3.5 pr-10 pl-3.5 text-xs sm:text-sm font-medium text-[var(--color-brand-forest)] placeholder-[#8d9a8e] outline-none"
+                className="w-full bg-transparent py-3.5 pr-10 pl-3.5 text-base sm:text-sm font-medium text-[var(--color-brand-forest)] placeholder-[#8d9a8e] outline-none"
                 placeholder={
                   activeTab === 'product'
                     ? 'Search by product or brand name (e.g., Azota, Asar, Emaan)...'
@@ -226,7 +226,7 @@ export default function SearchPage({
                 <button
                   type="button"
                   onClick={handleClearSearch}
-                  className="mr-3 flex h-7 w-7 items-center justify-center rounded-full bg-[#f0f3ed] text-[#556658] transition-colors hover:bg-[#e1e7dc] hover:text-[var(--color-brand-forest)]"
+                  className="mr-2 flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-[#f0f3ed] text-[#556658] transition-colors hover:bg-[#e1e7dc] hover:text-[var(--color-brand-forest)]"
                   aria-label="Clear search input"
                 >
                   <X size={15} />
@@ -323,7 +323,7 @@ export default function SearchPage({
                           setActiveTab('technical')
                           setSearchParams({ tab: 'technical', q: searchQuery })
                         }}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-brand-forest)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#20693e]"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-btn-primary)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-btn-primary-hover)]"
                       >
                         <FlaskConical size={14} /> Search Technical Formulations
                       </button>

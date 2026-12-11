@@ -393,14 +393,14 @@
 
 .review-media-lightbox-close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
   z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--color-brand-border, #e2e8df);
   border-radius: 50%;
   background: var(--color-brand-white, #ffffff);

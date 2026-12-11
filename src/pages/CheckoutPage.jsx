@@ -659,9 +659,9 @@ export default function CheckoutPage({ cartState }) {
           </div>
         )}
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_25rem]">
           {/* Left Column: Delivery Form & Payment Selection */}
-          <form onSubmit={submit} className="space-y-6">
+          <form onSubmit={submit} className="min-w-0 space-y-6">
             {!hasSession && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-900 shadow-sm">
                 <div className="flex items-center gap-3">
@@ -679,7 +679,7 @@ export default function CheckoutPage({ cartState }) {
                   to="/login"
                   state={{ from: { pathname: location.pathname, search: location.search, state: location.state } }}
                   style={{ color: '#ffffff' }}
-                  className="shrink-0 self-start sm:self-auto rounded-xl bg-[var(--color-brand-ink)] px-4 py-2 font-bold !text-white transition-colors hover:bg-[#2b533d] hover:!text-white"
+                  className="shrink-0 self-start sm:self-auto rounded-xl bg-[var(--color-btn-dark)] px-4 py-2 font-bold !text-white transition-colors hover:bg-[var(--color-btn-primary-hover)] hover:!text-white"
                 >
                   Sign in
                 </Link>
@@ -699,7 +699,7 @@ export default function CheckoutPage({ cartState }) {
                     id="checkout-saved-address"
                     value={selectedSavedAddressId}
                     onChange={(event) => selectSavedAddress(event.target.value)}
-                    className="w-full rounded-lg border border-[#d8ded4] bg-white px-3 py-2.5 text-sm text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:outline-none"
+                    className="w-full rounded-lg border border-[#d8ded4] bg-white px-3 py-2.5 text-base sm:text-sm text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:outline-none"
                   >
                     <option value="">Enter a different address for this order</option>
                     {savedAddresses.map((savedAddress, index) => {
@@ -733,7 +733,7 @@ export default function CheckoutPage({ cartState }) {
                   <label key={key} className="grid gap-1 text-sm font-medium text-[#35473b]">
                     {label}
                     <input
-                      className="rounded-lg border border-[#d8ded4] px-3 py-2.5 text-sm text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:outline-none"
+                      className="rounded-lg border border-[#d8ded4] px-3 py-2.5 text-base sm:text-sm text-[var(--color-brand-ink)] focus:border-[var(--color-brand-ink)] focus:outline-none"
                       required={!['email', 'address2', 'lastName', 'villageArea'].includes(key)}
                       type={key === 'email' ? 'email' : 'text'}
                       inputMode={key === 'phone' || key === 'pincode' ? 'numeric' : undefined}
@@ -842,7 +842,7 @@ export default function CheckoutPage({ cartState }) {
           </form>
 
           {/* Right Column: Order Summary & Coupon Offers */}
-          <aside className="h-fit space-y-5 rounded-2xl border border-[#e7e9df] bg-white p-5 sm:p-6 shadow-sm">
+          <aside className="min-w-0 h-fit space-y-5 rounded-2xl border border-[#e7e9df] bg-white p-5 sm:p-6 shadow-sm">
             <h2 className="flex items-center gap-2 text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">
               <ShoppingBag size={20} /> Order & Payment Summary
             </h2>
@@ -924,13 +924,13 @@ export default function CheckoutPage({ cartState }) {
                       }}
                       placeholder="Enter coupon code"
                       maxLength={30}
-                      className="min-w-0 flex-1 rounded-lg border border-[#d8ded4] bg-white px-3 py-2 text-xs font-bold tracking-wider uppercase text-[var(--color-brand-ink)] placeholder:normal-case placeholder:font-normal placeholder:tracking-normal placeholder:text-[#94a3b8] focus:border-[var(--color-brand-ink)] focus:outline-none"
+                      className="min-w-0 flex-1 rounded-lg border border-[#d8ded4] bg-white px-3 py-2 text-base sm:text-xs font-bold tracking-wider uppercase text-[var(--color-brand-ink)] placeholder:normal-case placeholder:font-normal placeholder:tracking-normal placeholder:text-[#94a3b8] focus:border-[var(--color-brand-ink)] focus:outline-none"
                     />
                     <button
                       type="button"
                       disabled={applyingCoupon || !couponInput.trim()}
                       onClick={() => handleApplyCoupon()}
-                      className="rounded-lg bg-[var(--color-brand-ink)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2b533d] disabled:opacity-50"
+                      className="rounded-lg bg-[var(--color-btn-dark)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-btn-primary-hover)] disabled:opacity-50"
                     >
                       {applyingCoupon ? 'Applying…' : 'Apply'}
                     </button>
@@ -1002,7 +1002,7 @@ export default function CheckoutPage({ cartState }) {
                                   type="button"
                                   disabled={applyingCoupon || !meetsMin}
                                   onClick={() => handleApplyCoupon(c.code)}
-                                  className="shrink-0 rounded-md bg-[var(--color-brand-ink)] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#2b533d] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
+                                  className="shrink-0 rounded-md bg-[var(--color-btn-dark)] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[var(--color-btn-primary-hover)] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
                                 >
                                   {applyingCoupon ? '…' : 'APPLY'}
                                 </button>

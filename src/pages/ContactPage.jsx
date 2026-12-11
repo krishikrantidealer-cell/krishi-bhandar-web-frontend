@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
 import { safeMailtoHref, safeTelHref, safeWhatsappHref } from '../lib/supportLinks'
+import './ContactPage.css'
 
 export default function ContactPage({ supportContent = null, supportLoading = false, supportError = '' }) {
   const [formData, setFormData] = useState({

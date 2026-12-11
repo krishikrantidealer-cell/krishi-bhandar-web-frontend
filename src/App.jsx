@@ -5,26 +5,27 @@ import ProductCard from "./features/products/components/ProductCard";
 import CartDrawer from "./features/cart/components/CartDrawer";
 import useCart from "./features/cart/hooks/useCart";
 import useWishlist from "./features/wishlist/hooks/useWishlist";
-import WishlistPage from "./pages/WishlistPage";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, X } from "lucide-react";
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router-dom";
-import CategoryPage from "./pages/CategoryPage";
-import LoginPage from "./pages/LoginPage";
-import ProductDetailPage from "./pages/ProductDetailPage";
-import BlogDetailPage from "./pages/BlogDetailPage";
-import SearchPage from "./pages/SearchPage";
-import ContactPage from "./pages/ContactPage";
-import AboutPage from "./pages/AboutPage";
-import PoliciesPage from "./pages/PoliciesPage";
 import { storefrontApi } from "./lib/storefrontApi";
 import { setCategoryLookup } from "./lib/catalogAdapter";
 import { buildCatalogNavigation } from "./lib/catalogNavigation";
-import CheckoutPage from "./pages/CheckoutPage";
-import CustomerAccountPage from "./pages/CustomerAccountPage";
-import OrderDetailPage from "./pages/OrderDetailPage";
-import BlogListingPage from "./pages/BlogListingPage";
+
+const WishlistPage = lazy(() => import("./pages/WishlistPage"));
+const CategoryPage = lazy(() => import("./pages/CategoryPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage"));
+const BlogDetailPage = lazy(() => import("./pages/BlogDetailPage"));
+const SearchPage = lazy(() => import("./pages/SearchPage"));
+const ContactPage = lazy(() => import("./pages/ContactPage"));
+const AboutPage = lazy(() => import("./pages/AboutPage"));
+const PoliciesPage = lazy(() => import("./pages/PoliciesPage"));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const CustomerAccountPage = lazy(() => import("./pages/CustomerAccountPage"));
+const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage"));
+const BlogListingPage = lazy(() => import("./pages/BlogListingPage"));
 
 function BugIcon(props) {
   return (
@@ -229,31 +230,29 @@ function App() {
 
   useEffect(() => {
     let isCurrent = true;
+    const track = (promise, onSuccess) => promise.then((value) => {
+      if (isCurrent) onSuccess(value);
+      return value;
+    });
+
     Promise.allSettled([
-      storefrontApi.getCategories(),
-      storefrontApi.getCollections(),
-      storefrontApi.getBanners("home"),
-      storefrontApi.getBanners("category"),
-      storefrontApi.getBanners("exclusive"),
-      storefrontApi.getBanners("promotional"),
-      storefrontApi.getBanners("PROMOTIONAL_HOME_FOOTER"),
-    ]).then(([categoryResult, collectionResult, homeResult, categoryBannerResult, exclusiveResult, promotionalResult, homeFooterResult]) => {
-      if (!isCurrent) return;
-      if (categoryResult.status === "fulfilled") {
-        setCategoryLookup(categoryResult.value);
-        setCategories(categoryResult.value);
+      track(storefrontApi.getCategories(), (items) => {
+        setCategoryLookup(items);
+        setCategories(items);
         setProducts((prev) => prev.map((p) => {
-          const cat = categoryResult.value.find((c) => c.id === p.categoryId || c.subCategories?.some((s) => s.id === p.categoryId));
+          const cat = items.find((c) => c.id === p.categoryId || c.subCategories?.some((s) => s.id === p.categoryId));
           return cat ? { ...p, category: cat.name } : p;
         }));
-      }
-      if (collectionResult.status === "fulfilled") setCollections(collectionResult.value);
-      if (homeResult.status === "fulfilled") setHomeBanners(homeResult.value);
-      if (exclusiveResult.status === "fulfilled") setExclusiveBanners(exclusiveResult.value);
-      if (categoryBannerResult.status === "fulfilled") setCategoryBanners(categoryBannerResult.value);
-      if (promotionalResult.status === "fulfilled") setPromotionalBanners(promotionalResult.value);
-      if (homeFooterResult.status === "fulfilled") setHomeFooterBanners(homeFooterResult.value);
-      if ([categoryResult, collectionResult, homeResult, categoryBannerResult, exclusiveResult, promotionalResult, homeFooterResult].some((result) => result.status === "rejected")) {
+      }),
+      track(storefrontApi.getCollections(), setCollections),
+      track(storefrontApi.getBanners("home"), setHomeBanners),
+      track(storefrontApi.getBanners("category"), setCategoryBanners),
+      track(storefrontApi.getBanners("exclusive"), setExclusiveBanners),
+      track(storefrontApi.getBanners("promotional"), setPromotionalBanners),
+      track(storefrontApi.getBanners("PROMOTIONAL_HOME_FOOTER"), setHomeFooterBanners),
+    ]).then((results) => {
+      if (!isCurrent) return;
+      if (results.some((result) => result.status === "rejected")) {
         setCatalogMetadataError("Some category, collection, or banner data could not be loaded.");
       }
     }).finally(() => { if (isCurrent) setCatalogMetadataLoading(false); });
@@ -266,7 +265,7 @@ function App() {
       if (
         event.type === "pointerdown" &&
         event.target instanceof Element &&
-        event.target.closest(".store-navigation, .mobile-menu-toggle")
+        event.target.closest(".store-navigation, .mobile-menu-toggle, .language-wrap")
       )
         return;
       setMenu("");
@@ -399,7 +398,8 @@ function App() {
         supportContent={supportContent}
       />
 
-      <Routes>
+      <Suspense fallback={<div className="section-shell py-12 text-center text-sm text-[var(--color-brand-muted)]" role="status">Loading page…</div>}>
+        <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/account" element={<CustomerAccountPage />} />
           <Route path="/checkout" element={<CheckoutPage cartState={cartState} />} />
@@ -485,7 +485,8 @@ function App() {
         <Route path="/about" element={<AboutPage supportContent={supportContent} supportLoading={supportLoading} supportError={supportError} />} />
         <Route path="/pages/about-us" element={<Navigate to="/about" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+        </Routes>
+      </Suspense>
 
       {location.pathname === "/" && (
         <SiteFooter
@@ -529,7 +530,7 @@ function App() {
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {toast && (
+        {toast && !cartOpen && (
           <motion.div
             className="toast-message"
             initial={{ opacity: 0, y: 18 }}

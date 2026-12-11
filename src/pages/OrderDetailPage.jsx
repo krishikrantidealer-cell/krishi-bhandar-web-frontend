@@ -305,7 +305,7 @@ export default function OrderDetailPage() {
                         <Package size={24} />
                       </div>
                     )}
-                    <div className="flex flex-1 flex-col justify-between">
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
                       <div>
                         <h3 className="text-[length:var(--type-support)] font-bold text-[var(--color-brand-ink)] leading-[var(--type-support-lh)]">
                           {item.name || item.title || 'Agricultural Product'}

@@ -43,6 +43,7 @@ export async function getStoreProducts(options = {}) {
       const query = new URLSearchParams({
         page: String(currentPage),
         limit: '250',
+        compact: 'true',
         search: search || '',
         category: category || '',
         collection: collection || '',
