@@ -36,7 +36,6 @@ export default function ImageCardSection({ id, title, description, items = [] })
                 <span className="category-image-fallback" aria-hidden="true">{String(name || 'C').slice(0, 2).toUpperCase()}</span>
               )}
             </div>
-            <h3 className="category-card-name">{name}</h3>
           </>
           const props = { className: 'home-collection-card', 'aria-label': `Explore ${name}` }
           return external

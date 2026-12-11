@@ -47,13 +47,9 @@ export default function PoliciesPage({ supportContent, loading = false, error = 
     <main className="section-shell py-10 sm:py-14">
       <div className="mx-auto max-w-4xl space-y-6">
         <header className="rounded-[var(--radius-card)] border border-[var(--color-brand-border)] bg-white p-6 sm:p-8 shadow-[var(--shadow-card-rest)]">
-          <span className="text-[length:var(--type-label)] font-bold uppercase tracking-[var(--type-eyebrow-ls)] text-[var(--color-brand-ochre)]">Krishi Bhandar Support</span>
           <h1 className="mt-1 text-[length:var(--type-section)] leading-[var(--type-section-lh)] tracking-[var(--type-section-ls)] font-bold text-[var(--color-brand-ink)]">
             Cancellation, Return, Refund &amp; Payment Policies
           </h1>
-          <p className="mt-2 text-[length:var(--type-support)] leading-[var(--type-support-lh)] text-[var(--color-brand-muted)]">
-            All cancellation, return, exchange, and refund requests are handled directly by our support team.
-          </p>
 
           <div className="mt-5 flex flex-wrap gap-3">
             {phones.map((item) => {

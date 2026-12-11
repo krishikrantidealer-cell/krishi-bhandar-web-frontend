@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Leaf } from 'lucide-react'
+﻿import { useEffect, useState } from 'react'
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import Button from '../components/ui/Button'
 import ProductGrid from '../features/products/components/ProductGrid'
 import { storefrontApi } from '../lib/storefrontApi'
@@ -9,7 +9,7 @@ import BannerImage from '../components/ui/BannerImage'
 const normalized = (value) => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
 const legacyCategorySlugs = { 'growth-promoters': 'pgrs', 'bio-fungicide': 'bio-fungicides', 'buy-one-get-one-free': 'buy-1-get-1', bogo: 'buy-1-get-1' }
 
-export default function CategoryPage({ banners = [], ProductCard, wishlist, onToggleWishlist, onAddToCart }) {
+export default function CategoryPage({ banners = [], collections = [], metadataLoading = false, ProductCard, wishlist, onToggleWishlist, onAddToCart }) {
   const { pathname } = useLocation()
   const { slug } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -22,6 +22,8 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
   const bestSellers = canonicalSlug === 'best-sellers'
   const bogoCollection = canonicalSlug === 'buy-1-get-1'
   const collectionRoute = pathname.startsWith('/collections/')
+  const bestSellersCollection = bestSellers && collectionRoute && collections.some((item) => item.slug === canonicalSlug)
+  const skipDetail = bestSellers && !bestSellersCollection
   const routeKey = `${pathname}:${canonicalSlug}:${requestedSubcategory || ''}`
   const [detail, setDetail] = useState(null)
   const [detailRetry, setDetailRetry] = useState(0)
@@ -37,6 +39,7 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
   const [pagination, setPagination] = useState(null)
 
   useEffect(() => {
+    if (skipDetail) return
     let active = true
     setDetail(null)
     async function loadDetail() {
@@ -47,7 +50,7 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
           try {
             data = await storefrontApi.getCollection(canonicalSlug)
           } catch (error) {
-            if (error.status !== 404) throw error
+            if (error.status !== 404 || bestSellers) throw error
             type = 'category' // Older storefront links used /collections for categories.
           }
         }
@@ -66,7 +69,7 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
     }
     loadDetail()
     return () => { active = false }
-  }, [collectionRoute, canonicalSlug, requestedSubcategory, routeKey, detailRetry])
+  }, [collectionRoute, canonicalSlug, requestedSubcategory, routeKey, detailRetry, skipDetail, bestSellers])
 
   useEffect(() => {
     if (!detailId) return
@@ -99,8 +102,9 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
     return () => { active = false }
   }, [detailType, detailId, bogoCollection, requestedCategory, page, sort, retry])
 
+  if (skipDetail && !metadataLoading) return <Navigate to="/sections/best-sellers" replace />
   if (currentDetail?.error) return <main className="section-shell py-16"><p role="alert" className="mb-4">{currentDetail.error}</p><Button variant="outline" size="sm" onClick={() => setDetailRetry((value) => value + 1)}>Try again</Button></main>
-  if (!pageData) return <main className="section-shell py-16" role="status">Loading catalog…</main>
+  if (!pageData) return <main className="section-shell py-16" role="status">Loading catalogâ€¦</main>
 
   const collectionProducts = categoryApiProducts || []
   const banner = banners.find((item) => item.linkType === detailType && [pageData.slug, detailId].includes(item.linkValue))
@@ -137,11 +141,7 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
           <ArrowLeft size={17} /> Back to {pageData.parent?.name || 'categories'}
         </Link>
         <header className="collection-heading">
-          <span className="category-kicker">
-            <Leaf size={16} /> {bestSellers ? 'Grower favourites' : bogoCollection ? 'Special Double Deals' : subCollection ? subCollection.name : 'What does your field need?'}
-          </span>
           <h1 id="collection-heading">{pageData.title || pageData.name}<span>.</span></h1>
-          {pageData.description ? <p>{pageData.description}</p> : bestSellers ? <p>Browse our most popular and grower-trusted agricultural inputs.</p> : null}
         </header>
         {pageData.subCollections?.length > 0 && <nav className="collection-subcategories" aria-label="Shop by crop">
           {pageData.subCollections.filter((item) => item.isActive !== false).map((item) => <Link key={item._id || item.slug || item.name} to={`/collections/${item.slug || normalized(item.name)}`}>
@@ -150,7 +150,7 @@ export default function CategoryPage({ banners = [], ProductCard, wishlist, onTo
           </Link>)}
         </nav>}
         {categoryProductsLoading ? (
-          <p className="py-10 text-center text-[var(--color-brand-muted)]" role="status">Loading products…</p>
+          <p className="py-10 text-center text-[var(--color-brand-muted)]" role="status">Loading productsâ€¦</p>
         ) : productError ? (
           <div className="py-10 text-center"><p role="alert" className="mb-4">{productError}</p><Button variant="outline" size="sm" onClick={() => setRetry((value) => value + 1)}>Try again</Button></div>
         ) : collectionProducts.length ? (

@@ -1,6 +1,5 @@
 import { ArrowRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import Button from '../../../components/ui/Button'
 import SectionHeader from '../../../components/ui/SectionHeader'
 
 export default function BlogSection({ posts = [], error = '', loading = false, onVisitBlog }) {
@@ -17,10 +16,14 @@ export default function BlogSection({ posts = [], error = '', loading = false, o
         description="Farming articles and practical field notes shared by Krishi Bhandar."
         className="shop-heading"
         action={
-          <div className="carousel-header-actions flex items-center gap-3">
-            <Button variant="link" className="desktop-view-all font-bold text-sm" onClick={handleExploreAll}>
-              Explore all blogs <ArrowRight size={16} />
-            </Button>
+          <div className="carousel-header-actions flex shrink-0 items-center">
+            <button
+              type="button"
+              className="section-view-all-btn inline-flex items-center justify-center gap-1.5 rounded-full bg-btn-primary font-semibold !text-white whitespace-nowrap transition-colors duration-150 hover:bg-btn-primary-hover"
+              onClick={handleExploreAll}
+            >
+              View all <ArrowRight size={14} />
+            </button>
           </div>
         }
       />
@@ -61,16 +64,6 @@ export default function BlogSection({ posts = [], error = '', loading = false, o
             </article>
           )
         })}
-      </div>
-
-      <div className="mobile-view-all-row sm:hidden mt-3 text-right">
-        <button
-          type="button"
-          onClick={onVisitBlog}
-          className="inline-flex items-center gap-1.5 font-bold text-xs text-[#123b2a] hover:text-[#288e51] transition-colors"
-        >
-          Explore all blogs <ArrowRight size={14} />
-        </button>
       </div>
     </section>
   )

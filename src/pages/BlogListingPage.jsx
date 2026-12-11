@@ -62,7 +62,7 @@ export default function BlogListingPage() {
       <div className="mx-auto max-w-[1680px]">
         <Link to="/#blog" className="inline-flex items-center gap-2 text-sm font-semibold text-[#123b2a] hover:text-[#288e51]"><ArrowLeft size={16} /> Home</Link>
         <header className="mt-6 flex flex-col gap-4 border-b border-[#e2e8df] pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div><span className="text-[length:var(--type-label)] font-bold uppercase tracking-[var(--type-eyebrow-ls)] text-[var(--color-brand-ochre)]">Knowledge for better harvests</span><h1 className="mt-2 text-[length:var(--type-section)] leading-[var(--type-section-lh)] tracking-[var(--type-section-ls)] font-bold text-[var(--color-brand-ink)]">Farming Tips &amp; Blogs</h1><p className="mt-2 max-w-2xl text-[length:var(--type-body)] leading-[var(--type-body-lh)] font-medium text-[var(--color-brand-ochre)]">Articles published by Krishi Bhandar.</p></div>
+          <div><h1 className="mt-2 text-[length:var(--type-section)] leading-[var(--type-section-lh)] tracking-[var(--type-section-ls)] font-bold text-[var(--color-brand-ink)]">Farming Tips &amp; Blogs</h1></div>
           <div className="flex flex-wrap gap-2">
             <label className="sr-only" htmlFor="blog-category">Filter by category</label>
             <select id="blog-category" value={category} onChange={updateFilter('category')} className="rounded-lg border border-[#c8d3ca] bg-white px-3 py-2 text-sm text-[#123b2a]"><option value="">All categories</option>{categories.map((item) => <option key={item}>{item}</option>)}</select>

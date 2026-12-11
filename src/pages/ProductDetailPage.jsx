@@ -772,7 +772,7 @@ export default function ProductDetailPage({ products, categories = [], collectio
 
         <section className="detail-info-section reviews-section" id="reviews">
           <div className="review-section-heading">
-            <div><span className="category-kicker">GROWER FEEDBACK</span><h2>Customer Reviews</h2></div>
+            <div><h2>Customer Reviews</h2></div>
             <span>{totalReviewCount} {totalReviewCount === 1 ? 'review' : 'reviews'}</span>
           </div>
 
@@ -955,7 +955,7 @@ export default function ProductDetailPage({ products, categories = [], collectio
 
         {isReviewModalOpen && <div className="review-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !reviewSubmitting) setIsReviewModalOpen(false) }}>
           <section className="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title" aria-describedby="review-modal-description" tabIndex={-1} ref={reviewDialogRef}>
-            <header className="review-modal-header"><div><span className="category-kicker">SHARE YOUR EXPERIENCE</span><h2 id="review-modal-title">Write a Review</h2><p id="review-modal-description">Your feedback helps other growers choose with confidence.</p></div><button type="button" className="review-modal-close" onClick={() => setIsReviewModalOpen(false)} disabled={reviewSubmitting} aria-label="Close review form"><X size={20} /></button></header>
+            <header className="review-modal-header"><div><h2 id="review-modal-title">Write a Review</h2><p id="review-modal-description">Your feedback helps other growers choose with confidence.</p></div><button type="button" className="review-modal-close" onClick={() => setIsReviewModalOpen(false)} disabled={reviewSubmitting} aria-label="Close review form"><X size={20} /></button></header>
             {!getCustomerSession()?.token ? <div className="review-modal-form"><p role="alert">Sign in with your verified phone number to submit a review.</p><button type="button" className="review-submit" onClick={() => navigate('/login')}>Sign in to continue <ArrowRight size={16} /></button></div> : <form className="review-modal-form" onSubmit={submitReview} noValidate>
               <div className="review-rating-picker" role="group" aria-label="Your rating">Your rating <span className="review-stars">{[1, 2, 3, 4, 5].map((star) => <button type="button" key={star} aria-label={`${star} star${star > 1 ? 's' : ''}`} aria-pressed={reviewRating === star} onClick={() => { setReviewRating(star); if (reviewError) setReviewError('') }}><Star size={22} fill={star <= reviewRating ? 'currentColor' : 'none'} /></button>)}</span></div>
               <label className="review-anonymous-option review-anonymous-label"><input type="checkbox" checked={isAnonymous} onChange={(event) => setIsAnonymous(event.target.checked)} /><span className="review-anonymous-text"><span>Post review as <strong>Anonymous</strong></span><small>Your name will not appear publicly. Only title and review are required.</small></span></label>
@@ -981,7 +981,7 @@ export default function ProductDetailPage({ products, categories = [], collectio
           </section>
         </div>}
 
-        {relatedProducts.length > 0 && categorySlug && <section className="detail-related-section"><div className="review-section-heading"><div><span className="category-kicker">MORE TO EXPLORE</span><h2>You may also like</h2></div><Link className="related-category-link" to={`/collections/${categorySlug}`}>More {product.category.toLowerCase()} <ArrowRight size={15} /></Link></div><ProductCarousel products={relatedProducts} wishlist={wishlist} onToggleWishlist={onToggleWishlist} onAddToCart={onAddToCart} label={`Related ${product.category} products`} className="detail-related-strip" /></section>}
+        {relatedProducts.length > 0 && categorySlug && <section className="detail-related-section"><div className="review-section-heading"><div><h2>You may also like</h2></div><Link className="related-category-link" to={`/collections/${categorySlug}`}>More {product.category.toLowerCase()} <ArrowRight size={15} /></Link></div><ProductCarousel products={relatedProducts} wishlist={wishlist} onToggleWishlist={onToggleWishlist} onAddToCart={onAddToCart} label={`Related ${product.category} products`} className="detail-related-strip" /></section>}
 
         {activeReviewMedia && (
           <div

@@ -88,7 +88,7 @@ export default function SiteHeader({
           <a href="/" onClick={(event) => { event.preventDefault(); scrollTo('home') }} className="brand-lockup shrink-0" aria-label="Krishi Bhandar home"><img className="brand-logo" src="/krishi-bhandar-logo.svg" alt="Krishi Bhandar" /></a>
           <SearchForm value={searchInput} onChange={setSearchInput} onSubmit={submitSearch} onClick={handleHeaderSearchClick} technicalSearch={technicalSearch} iconSize={17} />
           <div className="header-actions">
-            <div className="language-wrap hidden sm:block">
+            <div className="language-wrap">
               <IconButton onClick={() => setMenu(menu === 'language' ? '' : 'language')} aria-label="Choose language"><span className="language-code">{language}</span><ChevronDown size={12} /></IconButton>
               {menu === 'language' && renderLanguageMenu()}
             </div>

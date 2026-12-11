@@ -25,7 +25,7 @@ export default function CategorySection({ categories = [], onSelectCategory }) {
         {visibleCategories.map(({ name, slug, description, image }, index) => (
           <button
             type="button"
-            className={`category-tile${index >= 8 ? ' category-tile--mobile-extra' : ''}`}
+            className={`category-tile${index >= 6 ? ' category-tile--mobile-extra' : ''}`}
             key={slug || name}
             onClick={() => onSelectCategory(slug)}
             aria-label={`Shop ${name}`}

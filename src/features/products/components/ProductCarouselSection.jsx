@@ -1,6 +1,5 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import Button from '../../../components/ui/Button'
 import SectionHeader from '../../../components/ui/SectionHeader'
 import ProductCard from './ProductCard'
 
@@ -30,22 +29,26 @@ export default function ProductCarouselSection({
 
   if (!products.length && !children) return null
 
-  const actionNode = (
-    <div className="carousel-header-actions flex items-center gap-3">
+  const actionNode = (viewAllLink || onViewAll) ? (
+    <div className="carousel-header-actions flex shrink-0 items-center">
       {viewAllLink ? (
         <Link
           to={viewAllLink}
-          className="desktop-view-all text-link inline-flex items-center gap-1.5 font-bold text-sm text-[#123b2a] hover:text-[#288e51] transition-colors"
+          className="section-view-all-btn inline-flex items-center justify-center gap-1.5 rounded-full bg-btn-primary font-semibold !text-white whitespace-nowrap transition-colors duration-150 hover:bg-btn-primary-hover"
         >
-          View all {typeof title === 'string' ? title.toLowerCase() : ''} <ArrowRight size={16} />
+          View all <ArrowRight size={14} />
         </Link>
-      ) : onViewAll ? (
-        <Button variant="link" className="desktop-view-all font-bold text-sm" onClick={onViewAll}>
-          View all {typeof title === 'string' ? title.toLowerCase() : 'products'} <ArrowRight size={16} />
-        </Button>
-      ) : null}
+      ) : (
+        <button
+          type="button"
+          className="section-view-all-btn inline-flex items-center justify-center gap-1.5 rounded-full bg-btn-primary font-semibold !text-white whitespace-nowrap transition-colors duration-150 hover:bg-btn-primary-hover"
+          onClick={onViewAll}
+        >
+          View all <ArrowRight size={14} />
+        </button>
+      )}
     </div>
-  )
+  ) : null
 
   return (
     <section id={id} className={`section-shell shop-section ${className}`.trim()}>
@@ -75,17 +78,6 @@ export default function ProductCarouselSection({
               onWishlist={(_, item) => onToggleWishlist?.(item)}
             />
           ))}
-        </div>
-      )}
-
-      {viewAllLink && (
-        <div className="mobile-view-all-row sm:hidden mt-3 text-right">
-          <Link
-            to={viewAllLink}
-            className="inline-flex items-center gap-1.5 font-bold text-xs text-[#123b2a] hover:text-[#288e51] transition-colors"
-          >
-            View all {typeof title === 'string' ? title.toLowerCase() : ''} <ArrowRight size={14} />
-          </Link>
         </div>
       )}
     </section>

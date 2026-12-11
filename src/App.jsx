@@ -15,6 +15,7 @@ import { buildCatalogNavigation } from "./lib/catalogNavigation";
 
 const WishlistPage = lazy(() => import("./pages/WishlistPage"));
 const CategoryPage = lazy(() => import("./pages/CategoryPage"));
+const HomeSectionPage = lazy(() => import("./pages/HomeSectionPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage"));
 const BlogDetailPage = lazy(() => import("./pages/BlogDetailPage"));
@@ -437,6 +438,11 @@ function App() {
             />
           }
         />
+        <Route path="/sections/:sectionKey" element={
+          <HomeSectionPage products={products} catalogLoading={catalogLoading}
+            catalogError={catalogError} ProductCard={ProductCard} wishlist={wishlist}
+            onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />
+        } />
         <Route
           path="/collections/:slug"
           element={

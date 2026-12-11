@@ -71,9 +71,11 @@ export default function HomePage({
   const bestSellersSection = Array.isArray(sections)
     ? sections.find((section) => section.key === 'best-sellers' || /best\s*sellers?/i.test(String(section.title || '')))
     : null
-  const bestSellersProducts = bestSellersSection?.enabled && Array.isArray(bestSellersSection.productIds) && bestSellersSection.productIds.length > 0
-    ? bestSellersSection.productIds.map(id => productsById.get(id)).filter(Boolean)
-    : filteredProducts
+  const bestSellersProducts = sections === null
+    ? filteredProducts
+    : bestSellersSection?.enabled
+      ? bestSellersSection.productIds.map(id => productsById.get(String(id))).filter(Boolean)
+      : []
   const otherManualSections = Array.isArray(sections)
     ? sections.filter((section) => section !== bestSellersSection && section.enabled && (!section.source || section.source === 'manual'))
     : []
@@ -93,7 +95,9 @@ export default function HomePage({
         filteredProducts={bestSellersProducts}
         activeCategory={activeCategory}
         onCategoryChange={setActiveCategory}
-        onViewAll={() => navigate('/collections/best-sellers')}
+        onViewAll={bestSellersSection?.enabled && bestSellersProducts.length
+          ? () => navigate(`/sections/${encodeURIComponent(bestSellersSection.key)}`)
+          : undefined}
         onClearSearch={() => { setQuery(''); setSearchInput(''); setActiveCategory('All products') }}
         onAddToCart={addToCart}
         wishlist={wishlist}
@@ -106,11 +110,11 @@ export default function HomePage({
           key={section.key}
           id={`home-section-${section.key}`}
           title={section.title}
-          products={section.productIds.map(id => productsById.get(id)).filter(Boolean)}
+          products={section.productIds.map(id => productsById.get(String(id))).filter(Boolean)}
+          viewAllLink={`/sections/${encodeURIComponent(section.key)}`}
           wishlist={wishlist}
           onToggleWishlist={onToggleWishlist}
           onAddToCart={addToCart}
-          showAll
         />
       ))}
       {sections === null && <ProductCarouselSection

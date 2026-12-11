@@ -161,7 +161,6 @@ export default function AboutPage({ supportContent, supportLoading = false, supp
         {/* 8 Pillars / Why Choose Us */}
         <section className="about-pillars-section" aria-labelledby="about-pillars-title">
           <div className="about-section-header">
-            <span className="about-section-eyebrow">WHY CHOOSE US</span>
             <h2 id="about-pillars-title" className="about-section-title">
               Why Farmers Across India Rely on Krishi Bhandar
             </h2>
@@ -193,7 +192,6 @@ export default function AboutPage({ supportContent, supportLoading = false, supp
         {/* Sustainable Agriculture Banner / CTA */}
         <section className="about-cta-card" aria-labelledby="about-cta-title">
           <div className="about-cta-inner">
-            <span className="about-cta-eyebrow">TOWARDS A GREENER FUTURE</span>
             <h2 id="about-cta-title" className="about-cta-heading">
               Join Us on the Journey Towards Sustainable Agriculture &amp; Prosperity
             </h2>

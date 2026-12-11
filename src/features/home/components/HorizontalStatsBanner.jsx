@@ -32,16 +32,16 @@ export default function HorizontalStatsBanner() {
           aria-hidden="true"
           className="pointer-events-none absolute -top-16 right-1/4 h-44 w-72 rounded-full bg-[#e2b969]/10 blur-2xl"
         />
-        <div className="relative grid grid-cols-2 divide-x divide-y divide-white/10 md:grid-cols-4 md:divide-y-0">
+        <div className="relative grid grid-cols-4 divide-x divide-white/10">
           {STATS_ITEMS.map(({ id, value, label }) => (
             <div
               key={id}
-              className="flex flex-col items-center justify-center px-3 py-4 text-center sm:px-6 sm:py-9 lg:py-10"
+              className="flex flex-col items-center justify-center px-1 py-3.5 text-center sm:px-2 sm:py-6 md:px-4 md:py-7 lg:px-6 lg:py-10"
             >
-              <p className="m-0 font-sans text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-[#e2b969] sm:text-[32px]">
+              <p className="m-0 font-sans text-[16px] font-extrabold leading-tight tracking-[-0.02em] text-[#e2b969] sm:text-[24px] md:text-[26px] lg:text-[32px]">
                 {value}
               </p>
-              <p className="mt-0.5 mb-0 font-sans text-[12.5px] font-semibold leading-[18px] text-white sm:mt-1 sm:text-[15px] sm:leading-[20px]">
+              <p className="mt-0.5 mb-0 whitespace-nowrap font-sans text-[clamp(8.2px,2.2vw,10px)] font-semibold leading-tight tracking-[-0.01em] text-white sm:mt-1 sm:text-[12px] md:text-[13.5px] lg:text-[15px] lg:leading-[20px]">
                 {label}
               </p>
             </div>

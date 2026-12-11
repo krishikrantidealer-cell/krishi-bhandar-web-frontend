@@ -11,7 +11,6 @@ export default function SectionHeader({
   return (
     <Component className={`section-heading ${className}`.trim()}>
       <div className={copyClassName || undefined}>
-        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
         <h2 id={headingId}>
           {typeof title === 'string' ? (
             <>
@@ -22,7 +21,6 @@ export default function SectionHeader({
             title
           )}
         </h2>
-        {description && <p>{description}</p>}
       </div>
       {action}
     </Component>
