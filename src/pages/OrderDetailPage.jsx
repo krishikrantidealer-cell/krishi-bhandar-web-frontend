@@ -81,18 +81,16 @@ export default function OrderDetailPage() {
     }
     setError('')
 
-    Promise.all([
-      customerApi.getOrder(id),
-      customerApi.getOrderTracking(id).catch(() => null),
-    ])
-      .then(([response, trackingResponse]) => {
+    customerApi.getOrder(id)
+      .then(async (response) => {
+        const parsed = getOrderFromResponse(response)
+        if (!active) return
+        if (!parsed) throw new Error('Could not load order details.')
+        const trackData = parsed.tracking ??
+          (await customerApi.getOrderTracking(id).catch(() => null))?.data ?? null
         if (active) {
-          const parsed = getOrderFromResponse(response)
-          if (parsed) {
-            setOrder(parsed)
-          }
-          const trackData = trackingResponse?.data || parsed?.tracking || null
-          if (trackData) setTracking(trackData)
+          setOrder(parsed)
+          setTracking(trackData)
         }
       })
       .catch((requestError) => {
@@ -158,10 +156,25 @@ export default function OrderDetailPage() {
   const shipping = order.shippingAddress || order.billingAddress || {}
   const canonicalStatus = normalizeCanonicalStatus(tracking?.status || order.tracking?.status || order.status)
   const isCancelled = canonicalStatus === 'CANCELLED'
-  const currentStep = getStepIndex(canonicalStatus)
+  const shipmentCancelled = tracking?.shipmentCancelled ?? order.tracking?.shipmentCancelled
+  const currentStep = shipmentCancelled ? getStepIndex('PROCESSING') : getStepIndex(canonicalStatus)
   const trackingLabel = tracking?.label || order.tracking?.label || canonicalStatus
   const trackingMessage = tracking?.message || order.tracking?.message || ''
   const trackingTimeline = Array.isArray(tracking?.timeline) ? tracking.timeline : []
+  const shipments = tracking?.shipments || order.tracking?.shipments || []
+  const financial = order.financialSummary
+  const hasDiscountBreakdown = financial &&
+    Math.round(((financial.productSavingsTotal ?? 0) + (financial.couponDiscountTotal ?? 0)) * 100) ===
+      Math.round((financial.discountTotal ?? 0) * 100)
+  const subtotal = hasDiscountBreakdown
+    ? Math.max(0, (financial.grossMerchandiseValue ?? 0) - (financial.productSavingsTotal ?? 0))
+    : order.subtotal ?? order.total ?? 0
+  const discount = hasDiscountBreakdown ? financial.couponDiscountTotal ?? 0 : order.discountAmount ?? 0
+  const codFee = financial?.codCharges ?? 0
+  const cancelledAmount = financial?.cancelledAmount ?? 0
+  const advancePercentage = order.payment?.advancePercentage > 0 ? order.payment.advancePercentage : 10
+  const cancelledUnpaidCod = isCancelled && order.paymentMethod === 'COD' &&
+    order.payment?.amountPaid === 0 && order.financialStatus === 'failed'
 
   return (
     <main className="section-shell py-8 sm:py-12">
@@ -175,9 +188,6 @@ export default function OrderDetailPage() {
             <ArrowLeft size={16} />
             {session?.token ? 'Back to My Account' : 'Back to Store'}
           </Link>
-          <span className="text-xs text-[#4b5c56]">
-            Order Ref: <code className="font-mono font-bold text-[var(--color-brand-ink)]">{order._id || id}</code>
-          </span>
         </div>
 
         {/* Status Confirmation Card */}
@@ -196,7 +206,7 @@ export default function OrderDetailPage() {
                   {isCancelled ? 'Order Cancelled' : 'Order Status'}
                 </span>
                 <h1 className="text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">
-                  {order.name || `Order #${String(order._id || id).slice(-8)}`}
+                  {order.orderNumber || order.name || 'Order details'}
                 </h1>
                 <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#4b5c56]">
                   <Calendar size={13} />
@@ -255,6 +265,16 @@ export default function OrderDetailPage() {
                   )
                 })}
               </div>
+              {shipments.length > 0 && (
+                <div className="rounded-xl border border-[#eef1e8] bg-[#fafbf9] p-3 text-xs space-y-1.5">
+                  {shipments.map(({ carrier, trackingNumber }) => (
+                    <div key={trackingNumber} className="flex flex-wrap justify-between gap-2">
+                      <span className="font-semibold">{carrier || 'Courier'}</span>
+                      <span>Tracking number: {trackingNumber}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {trackingTimeline.length > 0 && (
                 <div className="rounded-xl border border-[#eef1e8] bg-[#fafbf9] p-3 text-xs space-y-1.5">
                   {trackingTimeline.map((entry, idx) => (
@@ -331,13 +351,19 @@ export default function OrderDetailPage() {
               <div className="flex justify-between text-[#4b5c56]">
                 <span>Items Subtotal</span>
                 <span className="font-medium text-[var(--color-brand-ink)]">
-                  {formatPrice(order.subtotal ?? order.total ?? 0)}
+                  {formatPrice(subtotal)}
                 </span>
               </div>
-              {Number(order.discountAmount || 0) > 0 && (
+              {discount > 0 && (
                 <div className="flex justify-between text-green-700">
-                  <span>Discount Savings</span>
-                  <span className="font-medium">−{formatPrice(order.discountAmount)}</span>
+                  <span>{hasDiscountBreakdown ? 'Coupon Discount' : 'Discount Savings'}</span>
+                  <span className="font-medium">−{formatPrice(discount)}</span>
+                </div>
+              )}
+              {codFee > 0 && (
+                <div className="flex justify-between text-[#4b5c56]">
+                  <span>Cash on Delivery Fee</span>
+                  <span className="font-medium">{formatPrice(codFee)}</span>
                 </div>
               )}
               <div className="flex justify-between text-[#4b5c56]">
@@ -352,8 +378,20 @@ export default function OrderDetailPage() {
                   <span className="font-medium text-[var(--color-brand-ink)]">{formatPrice(order.taxes)}</span>
                 </div>
               )}
+              {(isCancelled || cancelledAmount > 0) && (
+                <>
+                  <div className="flex justify-between text-[#4b5c56]">
+                    <span>Original order total</span>
+                    <span className="font-medium">{formatPrice(financial?.originalOrderTotal ?? ((order.total ?? 0) + cancelledAmount))}</span>
+                  </div>
+                  <div className="flex justify-between text-[#4b5c56]">
+                    <span>Cancelled items</span>
+                    <span className="font-medium">−{formatPrice(cancelledAmount)}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between border-t border-[#f0f2eb] pt-3 text-base font-bold text-[var(--color-brand-ink)]">
-                <span>Grand Total</span>
+                <span>{isCancelled ? 'Amount due' : cancelledAmount > 0 ? 'Current order total' : 'Grand total'}</span>
                 <span className="text-lg">{formatPrice(order.total ?? 0)}</span>
               </div>
             </div>
@@ -404,10 +442,10 @@ export default function OrderDetailPage() {
                   <span className="text-[#4b5c56]">Method:</span>
                   <span className="font-bold text-[var(--color-brand-ink)]">
                     {order.paymentMethod === 'PARTIAL'
-                      ? 'Partial Payment (10% Online Advance + Balance Offline at Delivery)'
+                      ? `Partial payment (${advancePercentage}% online advance + balance on delivery)`
                       : order.paymentMethod === 'COD'
-                        ? 'Cash on Delivery (100% Due Offline at Delivery)'
-                        : order.paymentMethod || 'Cash on Delivery'}
+                        ? 'Cash on delivery'
+                        : order.paymentMethod === 'PREPAID' ? 'Online payment' : order.paymentMethod || '—'}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -417,7 +455,7 @@ export default function OrderDetailPage() {
                       order.financialStatus === 'paid' ? 'text-green-700' : 'text-amber-700'
                     }`}
                   >
-                    {order.financialStatus || 'Pending'}
+                    {cancelledUnpaidCod ? 'No payment collected' : order.financialStatus || 'Pending'}
                   </span>
                 </div>
               </div>

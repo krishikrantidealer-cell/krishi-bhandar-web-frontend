@@ -181,12 +181,9 @@ export default function CheckoutPage({ cartState }) {
     [items],
   )
   const cartSelection = JSON.stringify(items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })))
-  const activeCouponCode = isBuyNow ? String(checkoutQuote?.couponCode || '') : couponCode
-  const displaySubtotal = isBuyNow ? Number(checkoutQuote?.pricing?.subtotal ?? 0) : subtotal
-  const displayDiscount = isBuyNow ? Number(checkoutQuote?.pricing?.discountAmount ?? 0) : discountAmount
-  const displayTotal = isBuyNow ? Number(checkoutQuote?.pricing?.total ?? 0) : total
-  const displayDeliveryCharge = isBuyNow ? Number(checkoutQuote?.pricing?.deliveryCharges ?? 0) : 0
-  const displayCodCharge = isBuyNow ? Number(checkoutQuote?.pricing?.codCharges ?? 0) : 0
+  const checkoutMode = isBuyNow ? 'BUY_NOW' : 'CART'
+  const checkoutCouponCode = isBuyNow ? directCouponCode : couponCode
+  const needsCheckoutQuote = isBuyNow || (items.length === 1 && items[0].quantity === 1)
 
   useEffect(() => {
     if (!hasSession) return
@@ -206,16 +203,6 @@ export default function CheckoutPage({ cartState }) {
     return () => { active = false }
   }, [hasSession, cartSelection, isBuyNow])
 
-  const calculatedSavings = useMemo(() => {
-    if (!isBuyNow && typeof cartState?.totalSavings === 'number' && cartState.totalSavings > 0) return cartState.totalSavings
-    const catalogSavings = checkoutItems.reduce((sum, item) => {
-      const mrp = Number(item.mrp || 0)
-      const price = Number(item.price || 0)
-      return sum + (mrp > price ? (mrp - price) * item.quantity : 0)
-    }, 0)
-    return catalogSavings + (Number(isBuyNow ? displayDiscount : discountAmount) || 0)
-  }, [checkoutItems, discountAmount, displayDiscount, isBuyNow, cartState?.totalSavings])
-
   const directShippingAddress = useMemo(() => ({
     firstName: address.firstName.trim(),
     lastName: address.lastName.trim(),
@@ -232,24 +219,42 @@ export default function CheckoutPage({ cartState }) {
   const quoteRequestFingerprint = JSON.stringify({
     items: items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
     shippingAddress: directShippingAddress,
-    couponCode: directCouponCode,
+    couponCode: checkoutCouponCode,
+    checkoutMode,
     paymentType: paymentMethod,
     advancePercentage: paymentMethod === 'PARTIAL' ? minimumAdvance : null,
   })
   const directSelectionKey = JSON.stringify(items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })))
   const directPaymentOptionsReady = paymentOptions !== null && paymentOptionsSelectionKey === directSelectionKey
   const effectivePaymentOptions = isBuyNow && !directPaymentOptionsReady ? null : paymentOptions
+  const cartPaymentReady = isBuyNow || Boolean(effectivePaymentOptions?.includes(paymentMethod))
   const reservationKeepsQuoteUsable = Boolean(activeReservation
     && activeReservation.quoteId === checkoutQuote?.quoteId
     && activeReservation.fingerprint === quoteRequestFingerprint
     && new Date(activeReservation.expiresAt).getTime() > Date.now())
-  const quoteReady = !isBuyNow || Boolean(checkoutQuote?.quoteId
+  const quoteReady = !needsCheckoutQuote || Boolean(checkoutQuote?.quoteId
     && quoteFingerprint === quoteRequestFingerprint
     && checkoutQuote.paymentType === paymentMethod
     && (new Date(checkoutQuote.expiresAt).getTime() > Date.now() || reservationKeepsQuoteUsable))
+  const quotedPricing = needsCheckoutQuote && quoteReady ? checkoutQuote?.pricing : null
+  const activeCouponCode = quotedPricing ? checkoutQuote.couponCode : checkoutCouponCode
+  const displaySubtotal = Number(quotedPricing?.subtotal ?? (isBuyNow ? 0 : subtotal))
+  const displayDiscount = Number(quotedPricing?.discountAmount ?? (isBuyNow ? 0 : discountAmount))
+  const displayTotal = Number(quotedPricing?.total ?? (isBuyNow ? 0 : total))
+  const displayDeliveryCharge = Number(quotedPricing?.deliveryCharges ?? 0)
+  const displayCodCharge = Number(quotedPricing?.codCharges ?? 0)
+  const calculatedSavings = useMemo(() => {
+    if (!isBuyNow && typeof cartState?.totalSavings === 'number' && cartState.totalSavings > 0) return cartState.totalSavings
+    const catalogSavings = checkoutItems.reduce((sum, item) => {
+      const mrp = Number(item.mrp || 0)
+      const price = Number(item.price || 0)
+      return sum + (mrp > price ? (mrp - price) * item.quantity : 0)
+    }, 0)
+    return catalogSavings + (Number(isBuyNow ? displayDiscount : discountAmount) || 0)
+  }, [checkoutItems, discountAmount, displayDiscount, isBuyNow, cartState?.totalSavings])
 
   useEffect(() => {
-    if (!isBuyNow || !checkoutQuote?.quoteId || quoteFingerprint !== quoteRequestFingerprint || reservationKeepsQuoteUsable) return undefined
+    if (!needsCheckoutQuote || !checkoutQuote?.quoteId || quoteFingerprint !== quoteRequestFingerprint || reservationKeepsQuoteUsable) return undefined
     const delay = new Date(checkoutQuote.expiresAt).getTime() - Date.now()
     if (!Number.isFinite(delay)) return undefined
     const timer = window.setTimeout(() => {
@@ -258,10 +263,10 @@ export default function CheckoutPage({ cartState }) {
       setQuoteRefreshNonce(value => value + 1)
     }, Math.max(0, delay) + 25)
     return () => window.clearTimeout(timer)
-  }, [checkoutQuote, isBuyNow, quoteFingerprint, quoteRequestFingerprint, reservationKeepsQuoteUsable])
+  }, [checkoutQuote, needsCheckoutQuote, quoteFingerprint, quoteRequestFingerprint, reservationKeepsQuoteUsable])
 
   useEffect(() => {
-    if (!isBuyNow || !activeReservation?.expiresAt) return undefined
+    if (!needsCheckoutQuote || !activeReservation?.expiresAt) return undefined
     const delay = new Date(activeReservation.expiresAt).getTime() - Date.now()
     if (!Number.isFinite(delay)) return undefined
     const reservedQuoteId = activeReservation.quoteId
@@ -275,10 +280,11 @@ export default function CheckoutPage({ cartState }) {
       }
     }, Math.max(0, delay) + 25)
     return () => window.clearTimeout(timer)
-  }, [activeReservation, checkoutQuote, isBuyNow])
+  }, [activeReservation, checkoutQuote, needsCheckoutQuote])
 
   useEffect(() => {
-    if (!isBuyNow || !hasSession || !items.length || hasMissingIdentifiers || !directShippingAddress.firstName
+    if (!needsCheckoutQuote || !cartPaymentReady
+      || !hasSession || !items.length || hasMissingIdentifiers || !directShippingAddress.firstName
       || !/^[6-9]\d{9}$/.test(directShippingAddress.phoneNumber)
       || !directShippingAddress.addressLine1 || !directShippingAddress.city || !directShippingAddress.state
       || !/^\d{6}$/.test(directShippingAddress.pincode)) {
@@ -298,10 +304,10 @@ export default function CheckoutPage({ cartState }) {
         const response = await customerApi.createCheckoutQuote({
           items: items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
           shippingAddress: directShippingAddress,
-          couponCode: directCouponCode,
-          ...(!directPaymentOptionsReady ? {} : { paymentType: paymentMethod }),
-          ...(directPaymentOptionsReady && paymentMethod === 'PARTIAL' && minimumAdvance != null ? { advancePercentage: minimumAdvance } : {}),
-          checkoutMode: 'BUY_NOW',
+          couponCode: checkoutCouponCode,
+          ...(!isBuyNow || directPaymentOptionsReady ? { paymentType: paymentMethod } : {}),
+          ...((!isBuyNow || directPaymentOptionsReady) && paymentMethod === 'PARTIAL' && minimumAdvance != null ? { advancePercentage: minimumAdvance } : {}),
+          checkoutMode,
         })
         if (!active) return
         const data = response?.data ?? response
@@ -311,10 +317,12 @@ export default function CheckoutPage({ cartState }) {
         setCheckoutQuote(data)
         setQuoteFingerprint(quoteRequestFingerprint)
         const options = Array.isArray(data?.allowedPaymentTypes) ? data.allowedPaymentTypes : []
-        setPaymentOptions(options)
-        setPaymentOptionsSelectionKey(directSelectionKey)
-        setMinimumAdvance(data?.minimumPartialPaymentPercentage ?? data?.advancePercentage ?? null)
-        if (options.length) {
+        if (isBuyNow) {
+          setPaymentOptions(options)
+          setPaymentOptionsSelectionKey(directSelectionKey)
+          setMinimumAdvance(data?.minimumPartialPaymentPercentage ?? data?.advancePercentage ?? null)
+        }
+        if (isBuyNow && options.length) {
           setPaymentMethod(current => !directPaymentOptionsReady
             ? (data.paymentType || options[0])
             : (options.includes(current) ? current : options[0]))
@@ -330,7 +338,7 @@ export default function CheckoutPage({ cartState }) {
       }
     }, 350)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [directCouponCode, directPaymentOptionsReady, directSelectionKey, directShippingAddress, hasMissingIdentifiers, hasSession, isBuyNow, items, minimumAdvance, paymentMethod, quoteRefreshNonce, quoteRequestFingerprint])
+  }, [cartPaymentReady, checkoutCouponCode, checkoutMode, directPaymentOptionsReady, directSelectionKey, directShippingAddress, hasMissingIdentifiers, hasSession, isBuyNow, items, minimumAdvance, needsCheckoutQuote, paymentMethod, quoteRefreshNonce, quoteRequestFingerprint])
 
   // Fetch available coupons
   useEffect(() => {
@@ -492,7 +500,7 @@ export default function CheckoutPage({ cartState }) {
       setError(isBuyNow ? 'The selected product pack is no longer available. Return to the product page and select it again.' : 'Your cart is empty. Add a product before checkout.')
       return
     }
-    if (isBuyNow && (!quoteReady || quotePending)) {
+    if (needsCheckoutQuote && (!quoteReady || quotePending)) {
       setError(quoteError || 'Please wait while we confirm the current price and delivery for this product.')
       return
     }
@@ -544,8 +552,8 @@ export default function CheckoutPage({ cartState }) {
       setError('The selected payment method is unavailable for this order.')
       return
     }
-    const checkout = checkoutOrderPayload({ items, shippingAddress, couponCode: isBuyNow ? directCouponCode : couponCode, note: note.trim(),
-      paymentType: paymentMethod, checkoutMode: isBuyNow ? 'BUY_NOW' : 'CART', quoteId: isBuyNow ? checkoutQuote.quoteId : undefined })
+    const checkout = checkoutOrderPayload({ items, shippingAddress, couponCode: checkoutCouponCode, note: note.trim(),
+      paymentType: paymentMethod, checkoutMode, quoteId: needsCheckoutQuote ? checkoutQuote.quoteId : undefined })
     if (paymentMethod === 'PARTIAL' && minimumAdvance != null) checkout.advancePercentage = minimumAdvance
     const fingerprint = JSON.stringify(checkout)
     const contextFingerprint = JSON.stringify({ ...checkout, quoteId: undefined })
@@ -618,7 +626,7 @@ export default function CheckoutPage({ cartState }) {
       if (isBuyNow) clearPendingBuyNow()
       checkoutAttempt.current = null
       setActiveReservation(null)
-      navigate(`/orders/${encodeURIComponent(order?._id || order?.name || response?.orderNumber || '')}`, {
+      navigate(`/orders/${encodeURIComponent(order.orderNumber || order.name || response?.orderNumber || order._id || '')}`, {
         state: { order },
       })
     } catch (requestError) {
@@ -781,8 +789,8 @@ export default function CheckoutPage({ cartState }) {
                   </label>
                 ))}
               </div>
-              {isBuyNow && quotePending && <p className="mt-3 text-sm text-[#4b5c56]" role="status">Confirming current product price, delivery and payment options…</p>}
-              {isBuyNow && quoteError && <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-red-700" role="alert">
+              {needsCheckoutQuote && quotePending && <p className="mt-3 text-sm text-[#4b5c56]" role="status">Confirming current product price, delivery and payment options…</p>}
+              {needsCheckoutQuote && quoteError && <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-red-700" role="alert">
                 <span>{quoteError}</span>
                 <button type="button" className="font-semibold underline" onClick={() => setQuoteRefreshNonce(value => value + 1)}>Retry quote</button>
               </div>}
@@ -826,7 +834,7 @@ export default function CheckoutPage({ cartState }) {
 
             <Button
               type="submit"
-              disabled={submitting || (!isBuyNow && cartLoading) || (!isBuyNow && guestMigrationPending) || profileStatus !== 'complete' || !checkoutItems.length || hasMissingIdentifiers || cartHasUnavailableItems || (isBuyNow && (!quoteReady || quotePending))}
+              disabled={submitting || (!isBuyNow && cartLoading) || (!isBuyNow && guestMigrationPending) || profileStatus !== 'complete' || !checkoutItems.length || hasMissingIdentifiers || cartHasUnavailableItems || (needsCheckoutQuote && (!quoteReady || quotePending))}
               className="w-full justify-center py-3.5 text-base font-bold"
             >
               {submitting ? (
@@ -835,7 +843,7 @@ export default function CheckoutPage({ cartState }) {
                 </>
               ) : (
                 <>
-                  {isBuyNow ? 'Buy now' : 'Place order'} {paymentMethod === 'COD' ? '(Cash on Delivery)' : 'now'} <CheckCircle2 size={18} />
+                  {`${isBuyNow ? 'Buy now' : 'Place order'} ${paymentMethod === 'COD' ? '(Cash on Delivery)' : 'now'}`} <CheckCircle2 size={18} />
                 </>
               )}
             </Button>
@@ -1033,7 +1041,7 @@ export default function CheckoutPage({ cartState }) {
               )}
               <div className="flex justify-between text-[#4b5c56]">
                 <span>Delivery Charges</span>
-                <span className={`font-semibold ${displayDeliveryCharge === 0 ? 'text-emerald-700' : 'text-[var(--color-brand-ink)]'}`}>{isBuyNow && quotePending ? 'Confirming…' : formatPrice(displayDeliveryCharge)}</span>
+                <span className={`font-semibold ${displayDeliveryCharge === 0 ? 'text-emerald-700' : 'text-[var(--color-brand-ink)]'}`}>{needsCheckoutQuote && !quoteReady ? 'Awaiting quote' : formatPrice(displayDeliveryCharge)}</span>
               </div>
               {displayCodCharge > 0 && paymentMethod === 'COD' && (
                 <div className="flex justify-between text-[#4b5c56]">
@@ -1043,7 +1051,7 @@ export default function CheckoutPage({ cartState }) {
               )}
               <div className="flex justify-between border-t border-[#f0f2eb] pt-3 text-base font-bold text-[var(--color-brand-ink)]">
                 <span>Total Amount</span>
-                <span className="text-xl font-extrabold text-[#1d422f]">{cartHasUnavailableItems ? 'Unavailable' : quotePending && isBuyNow ? 'Confirming…' : formatPrice(displayTotal)}</span>
+                <span className="text-xl font-extrabold text-[#1d422f]">{cartHasUnavailableItems ? 'Unavailable' : needsCheckoutQuote && !quoteReady ? 'Awaiting quote' : formatPrice(displayTotal)}</span>
               </div>
               {!cartHasUnavailableItems && calculatedSavings > 0 && (
                 <div className="mt-2.5 flex items-center justify-between rounded-xl bg-[#edf7ee] px-3.5 py-2.5 border border-[#cbe4cf] text-xs">

@@ -667,14 +667,17 @@ export default function CustomerAccountPage() {
 
                     <div className="flex items-center justify-between gap-6 sm:justify-end">
                       <div className="text-right">
-                        <p className="text-xs text-[#4b5c56]">Order Total</p>
-                        <p className="font-bold text-[var(--color-brand-ink)]">{formatPrice(order.total || 0)}</p>
+                        <p className="text-xs text-[#4b5c56]">{isCancelled ? 'Original order total' : 'Order total'}</p>
+                        <p className="font-bold text-[var(--color-brand-ink)]">
+                          {formatPrice((isCancelled ? order.financialSummary?.originalOrderTotal ?? order.total : order.total) ?? 0)}
+                        </p>
+                        {isCancelled && <p className="text-xs text-[#4b5c56]">Amount due {formatPrice(0)}</p>}
                       </div>
 
                       <div className="flex items-center gap-3">
                         <Link
                           className="rounded-lg bg-white border border-[#d6dacb] px-3 py-1.5 text-xs font-semibold text-[var(--color-brand-ink)] transition-colors hover:bg-[#eef1e8]"
-                          to={`/orders/${encodeURIComponent(order._id || order.name)}`}
+                          to={`/orders/${encodeURIComponent(order.orderNumber || order.name || order._id)}`}
                         >
                           Details
                         </Link>
