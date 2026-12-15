@@ -40,11 +40,37 @@ export function getCustomerFromResponse(response) {
   return candidate && typeof candidate === 'object' && !Array.isArray(candidate) ? normalizeCustomer(candidate) : null
 }
 
+function customerFacingOrderStatus(order) {
+  if (order.tracking?.shipmentCancelled === true) return 'Shipment cancelled'
+  const value = String(order.customerDisplayStatus || order.tracking?.status || order.overallStatus || order.status || 'PENDING')
+  const labels = {
+    ORDER_PLACED: 'Pending',
+    PENDING: 'Pending',
+    CONFIRMED: 'Processing',
+    PROCESSING: 'Processing',
+    SHIPPED: 'Shipped',
+    OUT_FOR_DELIVERY: 'Out for delivery',
+    DELIVERED: 'Delivered',
+    CANCELLED: 'Cancelled',
+    RTO: 'Returning to sender',
+    RETURN_TO_ORIGIN: 'Returning to sender',
+    DELIVERY_ISSUE: 'Delivery issue',
+  }
+  return labels[value.toUpperCase()] || value
+}
+
 export function getOrderFromResponse(response) {
   const data = getResponseData(response)
   const order = response?.order ?? data?.order ?? data
   if (!order || (!order._id && !order.name)) return null
-  if (!order.financialSummary || !Array.isArray(order.items)) return order
+  if (!order.financialSummary || !Array.isArray(order.items)) {
+    return {
+      ...order,
+      status: customerFacingOrderStatus(order),
+      financialStatus: order.customerDisplayPaymentStatus || order.payment?.status || order.financialStatus,
+      paymentMethod: ({ PREPAID: 'Online', PARTIAL: 'Partial paid', COD: 'COD' })[String(order.payment?.paymentType || order.paymentMethod || '').toUpperCase()] || order.paymentMethod,
+    }
+  }
   const address = (snapshot) => snapshot && {
     ...snapshot,
     name: [snapshot.firstName, snapshot.lastName].filter(Boolean).join(' '),
@@ -55,9 +81,9 @@ export function getOrderFromResponse(response) {
   return {
     ...order,
     name: order.orderNumber,
-    status: order.overallStatus,
-    financialStatus: order.payment?.status,
-    paymentMethod: order.payment?.paymentType,
+    status: customerFacingOrderStatus(order),
+    financialStatus: order.customerDisplayPaymentStatus || order.payment?.status,
+    paymentMethod: ({ PREPAID: 'Online', PARTIAL: 'Partial paid', COD: 'COD' })[String(order.payment?.paymentType || '').toUpperCase()] || order.payment?.paymentType,
     total: order.financialSummary.currentOrderTotal,
     subtotal: order.financialSummary.grossMerchandiseValue,
     discountAmount: order.financialSummary.discountTotal,

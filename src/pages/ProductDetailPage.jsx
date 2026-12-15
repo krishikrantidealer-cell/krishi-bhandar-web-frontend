@@ -707,11 +707,6 @@ export default function ProductDetailPage({ products, categories = [], collectio
                     ✓ COD &amp; Online Payment Available
                   </span>
                 )}
-                {selectedVariant.codCharge > 0 && selectedVariant.paymentMethod !== 'ONLINE' && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700 border border-stone-200">
-                    COD Fee: ₹{selectedVariant.codCharge}
-                  </span>
-                )}
               </div>
             )}
             <div className="detail-buy-row">

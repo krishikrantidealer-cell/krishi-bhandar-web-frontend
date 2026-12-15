@@ -68,8 +68,10 @@ export const customerApi = {
   createRazorpayOrder: (order) => customerRequest('POST', '/api/orders/razorpay', order),
   createOrder: (order) => customerRequest('POST', '/api/orders', order),
   createCheckoutQuote: (quote) => customerRequest('POST', '/api/checkout/quote', quote),
+  createFastrrSession: (quoteId) => customerRequest('POST', '/api/checkout/fastrr/session', { quoteId }),
   getOrder: (orderId) => customerRequest('GET', `/api/orders/${encodeURIComponent(orderId)}`),
   getOrderTracking: (orderId) => customerRequest('GET', `/api/orders/${encodeURIComponent(orderId)}/tracking`),
+  requestOrderCancellation: (orderId, reason) => customerRequest('POST', `/api/orders/${encodeURIComponent(orderId)}/cancel-request`, { reason }),
   getCustomerOrders: (emailOrPhone, { page = 1, limit = 10 } = {}) => customerRequest(
     'GET',
     `/api/orders/customer/${encodeURIComponent(emailOrPhone)}?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,

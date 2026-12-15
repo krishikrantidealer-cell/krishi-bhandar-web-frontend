@@ -24,8 +24,7 @@ import { getCustomerSession } from '../lib/customerSession'
 
 const STATUS_STEPS = [
   { key: 'ORDER_PLACED', label: 'Order Placed', desc: 'Order received' },
-  { key: 'CONFIRMED', label: 'Confirmed', desc: 'Order accepted' },
-  { key: 'PROCESSING', label: 'Processing', desc: 'Being prepared' },
+  { key: 'PROCESSING', label: 'Preparing', desc: 'Getting your order ready' },
   { key: 'SHIPPED', label: 'Shipped', desc: 'Handed to carrier / in transit' },
   { key: 'OUT_FOR_DELIVERY', label: 'Out for Delivery', desc: 'Out for delivery' },
   { key: 'DELIVERED', label: 'Delivered', desc: 'Delivered' },
@@ -40,12 +39,12 @@ function normalizeCanonicalStatus(status) {
     'SHIPPED',
     'OUT_FOR_DELIVERY',
     'DELIVERED',
-    'DELIVERY_ISSUE',
-    'RETURN_TO_ORIGIN',
     'CANCELLED',
   ].includes(s)) {
     return s
   }
+  if (s === 'DELIVERY_ISSUE') return 'SHIPPED'
+  if (s === 'RTO' || s === 'RETURN_TO_ORIGIN') return 'RETURN_TO_ORIGIN'
   if (s === 'CANCELED') return 'CANCELLED'
   if (s === 'PENDING' || s === 'NOT_CONFIRMED') return 'ORDER_PLACED'
   return 'ORDER_PLACED'
@@ -53,12 +52,17 @@ function normalizeCanonicalStatus(status) {
 
 function getStepIndex(status) {
   const s = normalizeCanonicalStatus(status)
-  if (s === 'DELIVERED') return 5
-  if (s === 'OUT_FOR_DELIVERY') return 4
-  if (s === 'SHIPPED' || s === 'DELIVERY_ISSUE' || s === 'RETURN_TO_ORIGIN') return 3
-  if (s === 'PROCESSING') return 2
   if (s === 'CONFIRMED') return 1
-  return 0
+  if (s === 'DELIVERY_ISSUE' || s === 'RETURN_TO_ORIGIN') return 2
+  return Math.max(0, STATUS_STEPS.findIndex((step) => step.key === s))
+}
+
+function customerStatusLabel(status) {
+  if (status === 'CONFIRMED') return 'Preparing'
+  if (status === 'RETURN_TO_ORIGIN') return 'Returning to seller'
+  if (status === 'DELIVERY_ISSUE') return 'Delivery issue'
+  if (status === 'CANCELLED') return 'Cancelled'
+  return STATUS_STEPS.find((step) => step.key === status)?.label || 'Order Placed'
 }
 
 export default function OrderDetailPage() {
@@ -70,6 +74,11 @@ export default function OrderDetailPage() {
   const [tracking, setTracking] = useState(initialOrder?.tracking || null)
   const [loading, setLoading] = useState(!initialOrder)
   const [error, setError] = useState('')
+  const [showCancelForm, setShowCancelForm] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelError, setCancelError] = useState('')
+  const [cancelNotice, setCancelNotice] = useState('')
 
   const session = getCustomerSession()
 
@@ -157,11 +166,45 @@ export default function OrderDetailPage() {
   const canonicalStatus = normalizeCanonicalStatus(tracking?.status || order.tracking?.status || order.status)
   const isCancelled = canonicalStatus === 'CANCELLED'
   const shipmentCancelled = tracking?.shipmentCancelled ?? order.tracking?.shipmentCancelled
-  const currentStep = shipmentCancelled ? getStepIndex('PROCESSING') : getStepIndex(canonicalStatus)
-  const trackingLabel = tracking?.label || order.tracking?.label || canonicalStatus
+  const currentStep = shipmentCancelled
+    ? getStepIndex('PROCESSING')
+    : getStepIndex(canonicalStatus)
+  const trackingLabel = shipmentCancelled ? 'Shipment cancelled' : customerStatusLabel(canonicalStatus)
   const trackingMessage = tracking?.message || order.tracking?.message || ''
+  const reverseLabel = tracking?.reverseLabel || order.tracking?.reverseLabel
   const trackingTimeline = Array.isArray(tracking?.timeline) ? tracking.timeline : []
   const shipments = tracking?.shipments || order.tracking?.shipments || []
+  const cancellationRequest = tracking?.cancellationRequest || order.customerCancellationRequest || null
+  const cancelReqStatus = String(cancellationRequest?.status || '').toUpperCase()
+  const hasPendingCancelRequest = ['REQUESTED', 'CARRIER_CANCEL_REQUESTED'].includes(cancelReqStatus)
+  const canRequestCancellation = !isCancelled
+    && !hasPendingCancelRequest
+    && ['ORDER_PLACED', 'CONFIRMED', 'PROCESSING', 'PENDING'].includes(canonicalStatus)
+
+  async function handleCancelRequest(event) {
+    event.preventDefault()
+    if (cancelling) return
+    setCancelling(true)
+    setCancelError('')
+    setCancelNotice('')
+    try {
+      const response = await customerApi.requestOrderCancellation(
+        order._id || order.orderNumber || id,
+        cancelReason.trim() || 'Requested by customer',
+      )
+      const updated = getOrderFromResponse(response)
+      if (updated) {
+        setOrder(updated)
+        if (updated.tracking) setTracking(updated.tracking)
+      }
+      setShowCancelForm(false)
+      setCancelNotice(response?.cancellation?.message || 'Cancellation request submitted.')
+    } catch (requestError) {
+      setCancelError(requestError.message || 'Could not submit cancellation request.')
+    } finally {
+      setCancelling(false)
+    }
+  }
   const financial = order.financialSummary
   const hasDiscountBreakdown = financial &&
     Math.round(((financial.productSavingsTotal ?? 0) + (financial.couponDiscountTotal ?? 0)) * 100) ===
@@ -174,7 +217,7 @@ export default function OrderDetailPage() {
   const cancelledAmount = financial?.cancelledAmount ?? 0
   const advancePercentage = order.payment?.advancePercentage > 0 ? order.payment.advancePercentage : 10
   const cancelledUnpaidCod = isCancelled && order.paymentMethod === 'COD' &&
-    order.payment?.amountPaid === 0 && order.financialStatus === 'failed'
+    (order.payment?.amountPaid ?? 0) === 0
 
   return (
     <main className="section-shell py-8 sm:py-12">
@@ -239,8 +282,9 @@ export default function OrderDetailPage() {
               {trackingMessage && (
                 <p className="text-xs font-medium text-[var(--color-brand-muted)]">{trackingMessage}</p>
               )}
+              {reverseLabel && <p className="text-sm font-semibold">{reverseLabel}</p>}
               <h2 className="sr-only">Order Progress</h2>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-6">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
                 {STATUS_STEPS.map((step, idx) => {
                   const isDone = currentStep >= idx
                   const isCurrent = currentStep === idx
@@ -279,7 +323,7 @@ export default function OrderDetailPage() {
                 <div className="rounded-xl border border-[#eef1e8] bg-[#fafbf9] p-3 text-xs space-y-1.5">
                   {trackingTimeline.map((entry, idx) => (
                     <div key={`${entry.status}-${idx}`} className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--color-brand-ink)]">{entry.label || entry.status}</span>
+                      <span className="font-semibold text-[var(--color-brand-ink)]">{entry.label || customerStatusLabel(normalizeCanonicalStatus(entry.status))}</span>
                       <span className="text-[#4b5c56]">
                         {entry.occurredAt ? new Date(entry.occurredAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}
                       </span>
@@ -287,11 +331,71 @@ export default function OrderDetailPage() {
                   ))}
                 </div>
               )}
+              {(hasPendingCancelRequest || cancelNotice) && (
+                <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                  <p className="font-semibold">
+                    {cancelNotice || (cancelReqStatus === 'CARRIER_CANCEL_REQUESTED'
+                      ? 'Cancellation request sent to courier. Your order will cancel once confirmed.'
+                      : 'Cancellation requested. Our team will cancel your order before dispatch.')}
+                  </p>
+                  {cancellationRequest?.reason && (
+                    <p className="mt-1 text-amber-800">Reason: {cancellationRequest.reason}</p>
+                  )}
+                </div>
+              )}
+              {cancelError && (
+                <p role="alert" className="text-xs font-medium text-red-700">{cancelError}</p>
+              )}
+              {canRequestCancellation && !showCancelForm && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => { setShowCancelForm(true); setCancelError('') }}
+                    className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 transition-colors"
+                  >
+                    Request Cancellation
+                  </button>
+                </div>
+              )}
+              {canRequestCancellation && showCancelForm && (
+                <form onSubmit={handleCancelRequest} className="rounded-xl border border-[#e7e9df] bg-[#fafbf9] p-4 space-y-3">
+                  <label className="block text-xs font-semibold text-[var(--color-brand-ink)]">
+                    Reason for cancellation (optional)
+                    <input
+                      type="text"
+                      value={cancelReason}
+                      onChange={(e) => setCancelReason(e.target.value)}
+                      maxLength={500}
+                      placeholder="e.g., Ordered by mistake, change delivery address"
+                      className="mt-1.5 w-full rounded-lg border border-[#d6dacb] bg-white px-3 py-2 text-xs text-[var(--color-brand-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-ink)]"
+                    />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="submit"
+                      disabled={cancelling}
+                      className="rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                    >
+                      {cancelling ? 'Submitting…' : 'Confirm Cancellation Request'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cancelling}
+                      onClick={() => setShowCancelForm(false)}
+                      className="rounded-lg border border-[#d6dacb] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--color-brand-ink)] hover:bg-[#f0f2eb]"
+                    >
+                      Keep Order
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           ) : (
             <div className="mt-4 rounded-xl bg-red-50 p-4 text-xs text-red-800">
               <p className="font-semibold">This order has been cancelled.</p>
-              <p className="mt-0.5">If any payment was collected, approved refunds are settled offline by manual bank transfer according to store policy.</p>
+              {(order.paymentMethod === 'PREPAID' || order.paymentMethod === 'PARTIAL') && (
+                <p className="mt-0.5">For help with a payment or refund, contact support about this order.</p>
+              )}
             </div>
           )}
 
@@ -369,15 +473,9 @@ export default function OrderDetailPage() {
               <div className="flex justify-between text-[#4b5c56]">
                 <span>Shipping & Delivery</span>
                 <span className="font-medium text-[var(--color-brand-ink)]">
-                  {formatPrice(order.shipping ?? 0)}
+                  {Number(order.shipping ?? 0) === 0 ? 'Free' : formatPrice(order.shipping)}
                 </span>
               </div>
-              {order.taxes !== undefined && order.taxes !== null && (
-                <div className="flex justify-between text-[#4b5c56]">
-                  <span>{order.financialSummary ? 'GST included' : 'Tax'}</span>
-                  <span className="font-medium text-[var(--color-brand-ink)]">{formatPrice(order.taxes)}</span>
-                </div>
-              )}
               {(isCancelled || cancelledAmount > 0) && (
                 <>
                   <div className="flex justify-between text-[#4b5c56]">
@@ -452,10 +550,14 @@ export default function OrderDetailPage() {
                   <span className="text-[#4b5c56]">Payment Status:</span>
                   <span
                     className={`font-bold capitalize ${
-                      order.financialStatus === 'paid' ? 'text-green-700' : 'text-amber-700'
+                      ['PREPAID', 'PARTIALLY_PAID'].includes(String(order.financialStatus || '').toUpperCase())
+                        ? 'text-green-700'
+                        : 'text-amber-700'
                     }`}
                   >
-                    {cancelledUnpaidCod ? 'No payment collected' : order.financialStatus || 'Pending'}
+                    {cancelledUnpaidCod
+                      ? 'No payment collected'
+                      : ({ PENDING: 'Pending', PREPAID: 'Prepaid', PARTIALLY_PAID: 'Partially paid', FAILED: 'Failed' })[String(order.financialStatus || '').toUpperCase()] || order.financialStatus || 'Pending'}
                   </span>
                 </div>
               </div>
