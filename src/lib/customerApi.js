@@ -72,6 +72,7 @@ export const customerApi = {
   getOrder: (orderId) => customerRequest('GET', `/api/orders/${encodeURIComponent(orderId)}`),
   getOrderTracking: (orderId) => customerRequest('GET', `/api/orders/${encodeURIComponent(orderId)}/tracking`),
   requestOrderCancellation: (orderId, reason) => customerRequest('POST', `/api/orders/${encodeURIComponent(orderId)}/cancel-request`, { reason }),
+  requestOrderReturn: (orderId, reason) => customerRequest('POST', `/api/orders/${encodeURIComponent(orderId)}/return-request`, { reason }),
   getCustomerOrders: (emailOrPhone, { page = 1, limit = 10 } = {}) => customerRequest(
     'GET',
     `/api/orders/customer/${encodeURIComponent(emailOrPhone)}?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,

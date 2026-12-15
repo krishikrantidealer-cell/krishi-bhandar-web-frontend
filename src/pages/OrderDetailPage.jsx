@@ -74,11 +74,11 @@ export default function OrderDetailPage() {
   const [tracking, setTracking] = useState(initialOrder?.tracking || null)
   const [loading, setLoading] = useState(!initialOrder)
   const [error, setError] = useState('')
-  const [showCancelForm, setShowCancelForm] = useState(false)
-  const [cancelReason, setCancelReason] = useState('')
-  const [cancelling, setCancelling] = useState(false)
-  const [cancelError, setCancelError] = useState('')
-  const [cancelNotice, setCancelNotice] = useState('')
+  const [actionMode, setActionMode] = useState('') // 'cancel' | 'return' | ''
+  const [actionReason, setActionReason] = useState('')
+  const [actionSubmitting, setActionSubmitting] = useState(false)
+  const [actionError, setActionError] = useState('')
+  const [actionNotice, setActionNotice] = useState('')
 
   const session = getCustomerSession()
 
@@ -180,29 +180,41 @@ export default function OrderDetailPage() {
   const canRequestCancellation = !isCancelled
     && !hasPendingCancelRequest
     && ['ORDER_PLACED', 'CONFIRMED', 'PROCESSING', 'PENDING'].includes(canonicalStatus)
+  const returnRequest = tracking?.returnRequest || order.customerReturnRequest || null
+  const returnReqStatus = String(returnRequest?.status || '').toUpperCase()
+  const hasReturnRequest = ['REQUESTED', 'APPROVED', 'REJECTED'].includes(returnReqStatus)
+  const canRequestReturn = !isCancelled
+    && canonicalStatus === 'DELIVERED'
+    && !['REQUESTED', 'APPROVED'].includes(returnReqStatus)
 
-  async function handleCancelRequest(event) {
+  async function handleOrderAction(event) {
     event.preventDefault()
-    if (cancelling) return
-    setCancelling(true)
-    setCancelError('')
-    setCancelNotice('')
+    if (actionSubmitting || !actionMode) return
+    setActionSubmitting(true)
+    setActionError('')
+    setActionNotice('')
     try {
-      const response = await customerApi.requestOrderCancellation(
-        order._id || order.orderNumber || id,
-        cancelReason.trim() || 'Requested by customer',
-      )
+      const targetId = order._id || order.orderNumber || id
+      const reason = actionReason.trim() || 'Requested by customer'
+      const response = actionMode === 'return'
+        ? await customerApi.requestOrderReturn(targetId, reason)
+        : await customerApi.requestOrderCancellation(targetId, reason)
       const updated = getOrderFromResponse(response)
       if (updated) {
         setOrder(updated)
         if (updated.tracking) setTracking(updated.tracking)
       }
-      setShowCancelForm(false)
-      setCancelNotice(response?.cancellation?.message || 'Cancellation request submitted.')
+      setActionMode('')
+      setActionReason('')
+      setActionNotice(
+        response?.cancellation?.message
+          || response?.returnRequest?.message
+          || 'Request submitted.',
+      )
     } catch (requestError) {
-      setCancelError(requestError.message || 'Could not submit cancellation request.')
+      setActionError(requestError.message || 'Could not submit request.')
     } finally {
-      setCancelling(false)
+      setActionSubmitting(false)
     }
   }
   const financial = order.financialSummary
@@ -331,60 +343,87 @@ export default function OrderDetailPage() {
                   ))}
                 </div>
               )}
-              {(hasPendingCancelRequest || cancelNotice) && (
+              {(hasPendingCancelRequest || actionNotice) && (
                 <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                   <p className="font-semibold">
-                    {cancelNotice || (cancelReqStatus === 'CARRIER_CANCEL_REQUESTED'
-                      ? 'Cancellation request sent to courier. Your order will cancel once confirmed.'
-                      : 'Cancellation requested. Our team will cancel your order before dispatch.')}
+                    {actionNotice || 'Cancellation requested. Your order will be cancelled before pickup.'}
                   </p>
                   {cancellationRequest?.reason && (
                     <p className="mt-1 text-amber-800">Reason: {cancellationRequest.reason}</p>
                   )}
                 </div>
               )}
-              {cancelError && (
-                <p role="alert" className="text-xs font-medium text-red-700">{cancelError}</p>
+              {!hasPendingCancelRequest && cancelReqStatus === 'REJECTED' && (
+                <p className="text-xs text-[#4b5c56]">
+                  Earlier cancellation request closed because the shipment was already picked up.
+                </p>
               )}
-              {canRequestCancellation && !showCancelForm && (
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={() => { setShowCancelForm(true); setCancelError('') }}
-                    className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 transition-colors"
-                  >
-                    Request Cancellation
-                  </button>
+              {hasReturnRequest && (
+                <div role="status" className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+                  <p className="font-semibold">
+                    Return Request: {returnReqStatus === 'APPROVED' ? 'Approved — Reverse pickup scheduled' : returnReqStatus === 'REJECTED' ? 'Rejected' : 'Requested — Under review'}
+                  </p>
+                  {returnRequest?.reverseAwb && (
+                    <p className="mt-1">Reverse Tracking: {returnRequest.reverseAwb}</p>
+                  )}
+                  {returnRequest?.resolutionNote && (
+                    <p className="mt-1">{returnRequest.resolutionNote}</p>
+                  )}
                 </div>
               )}
-              {canRequestCancellation && showCancelForm && (
-                <form onSubmit={handleCancelRequest} className="rounded-xl border border-[#e7e9df] bg-[#fafbf9] p-4 space-y-3">
+              {actionError && (
+                <p role="alert" className="text-xs font-medium text-red-700">{actionError}</p>
+              )}
+              {(canRequestCancellation || canRequestReturn) && !actionMode && (
+                <div className="pt-1 flex flex-wrap gap-2">
+                  {canRequestCancellation && (
+                    <button
+                      type="button"
+                      onClick={() => { setActionMode('cancel'); setActionError(''); setActionNotice('') }}
+                      className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 transition-colors"
+                    >
+                      Request Cancellation
+                    </button>
+                  )}
+                  {canRequestReturn && (
+                    <button
+                      type="button"
+                      onClick={() => { setActionMode('return'); setActionError(''); setActionNotice('') }}
+                      className="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition-colors"
+                    >
+                      Request Return
+                    </button>
+                  )}
+                </div>
+              )}
+              {actionMode && (
+                <form onSubmit={handleOrderAction} className="rounded-xl border border-[#e7e9df] bg-[#fafbf9] p-4 space-y-3">
                   <label className="block text-xs font-semibold text-[var(--color-brand-ink)]">
-                    Reason for cancellation (optional)
+                    {actionMode === 'return' ? 'Reason for return' : 'Reason for cancellation (optional)'}
                     <input
                       type="text"
-                      value={cancelReason}
-                      onChange={(e) => setCancelReason(e.target.value)}
+                      value={actionReason}
+                      onChange={(e) => setActionReason(e.target.value)}
                       maxLength={500}
-                      placeholder="e.g., Ordered by mistake, change delivery address"
+                      placeholder={actionMode === 'return' ? 'e.g., Damaged item, wrong product' : 'e.g., Ordered by mistake'}
                       className="mt-1.5 w-full rounded-lg border border-[#d6dacb] bg-white px-3 py-2 text-xs text-[var(--color-brand-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-ink)]"
                     />
                   </label>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="submit"
-                      disabled={cancelling}
-                      className="rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                      disabled={actionSubmitting}
+                      className="rounded-lg bg-[var(--color-brand-ink)] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
                     >
-                      {cancelling ? 'Submitting…' : 'Confirm Cancellation Request'}
+                      {actionSubmitting ? 'Submitting…' : (actionMode === 'return' ? 'Submit Return Request' : 'Confirm Cancellation Request')}
                     </button>
                     <button
                       type="button"
-                      disabled={cancelling}
-                      onClick={() => setShowCancelForm(false)}
+                      disabled={actionSubmitting}
+                      onClick={() => setActionMode('')}
                       className="rounded-lg border border-[#d6dacb] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--color-brand-ink)] hover:bg-[#f0f2eb]"
                     >
-                      Keep Order
+                      Cancel
                     </button>
                   </div>
                 </form>
