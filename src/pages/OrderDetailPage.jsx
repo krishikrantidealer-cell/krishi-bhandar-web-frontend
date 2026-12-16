@@ -606,6 +606,7 @@ export default function OrderDetailPage() {
                 <Link
                   to="/"
                   className="inline-flex w-full items-center justify-center rounded-xl bg-[var(--color-brand-ink)] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2b533d]"
+                  style={{ color: '#ffffff' }}
                 >
                   Continue Shopping
                 </Link>
