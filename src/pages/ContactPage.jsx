@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
+import { storefrontApi } from '../lib/storefrontApi'
 import { safeMailtoHref, safeTelHref, safeWhatsappHref } from '../lib/supportLinks'
 import './ContactPage.css'
 
@@ -13,20 +14,50 @@ export default function ContactPage({ supportContent = null, supportLoading = fa
   })
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
   const handleChange = (e) => {
     const { name, value } = e.target
+    setSubmitError('')
     setFormData((prev) => ({ ...prev, [name]: value }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    const payload = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
+      message: formData.message.trim(),
+    }
+    if (!payload.name) {
+      setSubmitError('Please enter your name.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+      setSubmitError('Please enter a valid email address.')
+      return
+    }
+    if (payload.phone && !/^[+\d\s()-]{7,20}$/.test(payload.phone)) {
+      setSubmitError('Please enter a valid phone number.')
+      return
+    }
+    if (payload.message.length < 10) {
+      setSubmitError('Please enter a message of at least 10 characters.')
+      return
+    }
+
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
+    setSubmitError('')
+    try {
+      await storefrontApi.submitContactEnquiry(payload)
       setSubmitted(true)
       setFormData({ name: '', email: '', phone: '', message: '' })
-    }, 500)
+    } catch (error) {
+      setSubmitError(error?.message || 'Could not send your enquiry right now. Please try again or contact us via phone or WhatsApp.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -180,11 +211,19 @@ export default function ContactPage({ supportContent = null, supportLoading = fa
                       name="message"
                       rows={4}
                       required
+                      minLength={10}
+                      maxLength={2000}
                       placeholder="Your Message"
                       value={formData.message}
                       onChange={handleChange}
                     />
                   </div>
+
+                  {submitError && (
+                    <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                      {submitError}
+                    </p>
+                  )}
 
                   <button type="submit" className="contact-submit-btn" disabled={loading}>
                     {loading ? 'Submitting...' : 'Submit'}

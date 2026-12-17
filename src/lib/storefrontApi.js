@@ -1,4 +1,5 @@
 import { api } from './api'
+import { getCustomerSession } from './customerSession'
 import { extractBanners, extractCategories, extractCategory, extractCollection, extractCollections, extractPagination, extractProduct, extractProducts } from './catalogAdapter'
 
 export async function getStoreProducts(options = {}) {
@@ -126,30 +127,12 @@ export const storefrontApi = {
   getProducts: getStoreProducts,
   getProduct: getStoreProduct,
   getProductsByCategory: getStoreProductsByCategory,
-  getHomeSections: (signal) => api.get('/api/storefront/home-sections', { signal }),
+  getHomeCollections: async (signal) => extractCollections(await api.get('/api/collections/homepage/collections', { signal })),
   getCategories: async () => extractCategories(await api.get('/api/categories')),
   getCategory: async (idOrSlug) => extractCategory(await api.get(`/api/categories/${encodeURIComponent(idOrSlug)}`)),
   getCollections: async () => extractCollections(await api.get('/api/collections')),
   getCollection: async (slug) => extractCollection(await api.get(`/api/collections/${encodeURIComponent(slug)}`)),
   getBanners: async (type) => extractBanners(await api.get(`/api/banners${type ? `?type=${encodeURIComponent(type)}` : ''}`)),
-  getCoupons: async ({ page = 1, limit = 100, status = 'active', search = '' } = {}) => {
-    const query = new URLSearchParams({ page: String(page), limit: String(limit), status, search })
-    const response = await api.get(`/api/coupons?${query}`)
-    const rawRows = Array.isArray(response?.data) ? response.data : Array.isArray(response?.coupons) ? response.coupons : []
-    const coupons = rawRows.map((c) => ({
-      ...c,
-      id: String(c._id || c.id || c.code),
-      code: String(c.code || '').toUpperCase(),
-      status: String(c.status || 'ACTIVE').toLowerCase(),
-      valueType: String(c.valueType || 'PERCENTAGE').toLowerCase(),
-      value: Number(c.value) || 0,
-      minimumPurchase: Number(c.minimumPurchase) || 0,
-      startDate: c.startDate || null,
-      endDate: c.endDate || null,
-    }))
-    return { ...response, coupons, data: coupons }
-  },
-  getCoupon: (code) => api.get(`/api/coupons/${encodeURIComponent(code)}`),
   getBlogs: async ({ page = 1, size = 10, category, tag, featured } = {}) => {
     const query = new URLSearchParams({ page: String(page), size: String(size) })
     if (category) query.set('category', category)
@@ -164,7 +147,8 @@ export const storefrontApi = {
     const query = new URLSearchParams({ productId, page: String(page), limit: String(limit) })
     if (rating) query.set('rating', String(rating))
     if (hasImages !== undefined) query.set('hasImages', String(hasImages))
-    return api.get(`/api/reviews?${query}`)
+    return api.get(`/api/reviews?${query}`, { token: getCustomerSession()?.token })
   },
   getSupportAndPolicies: () => api.get('/api/storefront/support'),
+  submitContactEnquiry: (payload) => api.post('/api/storefront/contact', payload),
 }

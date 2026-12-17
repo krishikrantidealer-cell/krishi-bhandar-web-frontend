@@ -1,7 +1,7 @@
 import ProductImage from '../../products/components/ProductImage'
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowRight, Minus, Plus, ShieldCheck, ShoppingCart, Tag, X } from 'lucide-react'
+import { ArrowRight, Minus, Plus, ShieldCheck, ShoppingCart, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Button from '../../../components/ui/Button'
 import IconButton from '../../../components/ui/IconButton'
@@ -12,8 +12,6 @@ export default function CartDrawer({
   subtotal,
   total,
   totalSavings = 0,
-  discountAmount = 0,
-  couponCode = '',
   error = '',
   loading = false,
   guestMigrationPending = false,
@@ -24,7 +22,6 @@ export default function CartDrawer({
   onClose,
   onQuantity,
   onClear,
-  onRemoveCoupon,
   onCheckout,
 }) {
   const [confirmClear, setConfirmClear] = useState(false)
@@ -38,8 +35,8 @@ export default function CartDrawer({
       const price = Number(item.price || 0)
       return sum + (mrp > price ? (mrp - price) * item.quantity : 0)
     }, 0)
-    return catalogSavings + (Number(discountAmount) || 0)
-  }, [cart, discountAmount, totalSavings])
+    return catalogSavings
+  }, [cart, totalSavings])
   return (
     <motion.div
       className="drawer-layer"
@@ -139,31 +136,6 @@ export default function CartDrawer({
                 <button type="button" className="text-[#4b5c56] underline underline-offset-2" onClick={() => setConfirmClear(false)}>Cancel</button>
               </div> : <button type="button" disabled={loading || guestMigrationPending}
                 className="mb-2.5 text-[13px] font-semibold text-[#4b5c56] underline underline-offset-2 hover:text-[#9c412b] transition-colors" onClick={() => setConfirmClear(true)}>Clear cart</button>}
-              {discountAmount > 0 && (
-                <div className="summary-row flex justify-between text-sm text-green-700">
-                  <span className="flex items-center gap-1 font-medium">
-                    Coupon discount ({couponCode})
-                  </span>
-                  <b className="font-semibold">−{formatPrice(discountAmount)}</b>
-                </div>
-              )}
-
-              {couponCode && (
-                <div className="mt-3 flex items-center justify-between rounded-xl bg-green-50 px-3.5 py-2 text-xs text-green-800 border border-green-200">
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    <Tag size={13} className="text-green-700" />
-                    Applied: <strong>{couponCode}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    className="font-semibold text-red-600 underline hover:text-red-800 transition-colors"
-                    onClick={onRemoveCoupon}
-                    disabled={guestMigrationPending || loading}
-                  >
-                    Remove
-                  </button>
-                </div>
-              )}
 
               {error && (
                 <p
@@ -195,7 +167,7 @@ export default function CartDrawer({
                 </div>
               )}
 
-              <div className={`summary-row cart-total-row flex justify-between text-base font-bold text-[#123b2a] ${discountAmount > 0 ? 'border-t border-[#e7e9df] pt-2.5 mt-2.5' : ''}`}>
+              <div className={`summary-row cart-total-row flex justify-between text-base font-bold text-[#123b2a] `}>
                 <span>Total</span>
                 <span className="cart-total-amount">{hasUnavailable ? 'Unavailable' : formatPrice(total)}</span>
               </div>

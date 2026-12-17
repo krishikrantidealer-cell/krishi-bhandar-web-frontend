@@ -61,8 +61,6 @@ export const customerApi = {
   }),
   updateCartItem: (variantIdOrSku, quantity) => customerRequest('PUT', `/api/cart/items/${encodeURIComponent(variantIdOrSku)}`, { quantity }),
   removeCartItem: (variantIdOrSku) => customerRequest('DELETE', `/api/cart/items/${encodeURIComponent(variantIdOrSku)}`),
-  applyCoupon: (couponCode) => customerRequest('POST', '/api/cart/apply-coupon', { couponCode }),
-  removeCoupon: () => customerRequest('DELETE', '/api/cart/coupon'),
   clearCart: () => customerRequest('DELETE', '/api/cart'),
 
   createRazorpayOrder: (order) => customerRequest('POST', '/api/orders/razorpay', order),
@@ -77,7 +75,6 @@ export const customerApi = {
     'GET',
     `/api/orders/customer/${encodeURIComponent(emailOrPhone)}?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
   ),
-  getCouponByCode: (code) => publicCustomerRequest('GET', `/api/coupons/${encodeURIComponent(code)}`),
 
   getReviews: (productId, { page = 1, limit = 10, rating, hasImages } = {}) => {
     const query = new URLSearchParams({ productId, page: String(page), limit: String(limit) })
@@ -94,4 +91,5 @@ export const customerApi = {
   },
   deleteReviewMedia: ({ images = [], video = '' } = {}) => customerRequest('DELETE', '/api/upload/reviews', { images, video }),
   submitReview: (review) => customerRequest('POST', '/api/reviews', review),
+  getReviewEligibility: (productId) => customerRequest('GET', `/api/reviews/eligibility?productId=${encodeURIComponent(productId)}`),
 }

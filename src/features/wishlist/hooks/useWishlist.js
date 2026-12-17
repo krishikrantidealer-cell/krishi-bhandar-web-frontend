@@ -54,6 +54,21 @@ export default function useWishlist() {
     return () => { active = false }
   }, [owner, revision])
 
+  useEffect(() => {
+    if (!owner) return
+    const revalidate = () => {
+      if (pending.current || customerScope() !== owner || document.visibilityState === 'hidden') return
+      setResult(null)
+      setRevision(value => value + 1)
+    }
+    window.addEventListener('focus', revalidate)
+    document.addEventListener('visibilitychange', revalidate)
+    return () => {
+      window.removeEventListener('focus', revalidate)
+      document.removeEventListener('visibilitychange', revalidate)
+    }
+  }, [owner])
+
   async function mutate(operation) {
     if (!owner || owner !== customerScope() || pending.current || !current || current.error) return false
     pending.current = true
@@ -64,7 +79,12 @@ export default function useWishlist() {
       if (customerScope() === owner) setResult({ owner, items: response.items })
       return true
     } catch (error) {
-      if (customerScope() === owner) window.dispatchEvent(new CustomEvent('krishi:toast', { detail: error.message || 'Could not update wishlist.' }))
+      if (customerScope() === owner) {
+        // A failed response can follow a successful write. Reload before another toggle.
+        setResult(null)
+        setRevision(value => value + 1)
+        window.dispatchEvent(new CustomEvent('krishi:toast', { detail: error.message || 'Could not update wishlist.' }))
+      }
       return false
     } finally {
       pending.current = false

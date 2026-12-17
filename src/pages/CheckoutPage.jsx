@@ -3,22 +3,21 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   LoaderCircle,
   MapPin,
-  Percent,
   ShoppingBag,
-  Tag,
   User,
 } from 'lucide-react'
 import Button from '../components/ui/Button'
 import ProductImage from '../features/products/components/ProductImage'
 import { formatPrice } from '../features/products/formatPrice'
 import { customerApi } from '../lib/customerApi'
-import { storefrontApi } from '../lib/storefrontApi'
 import { checkoutOrderPayload, getCustomerFromResponse, getOrderFromResponse } from '../lib/customerAdapters'
 import { getCustomerSession } from '../lib/customerSession'
+import { openFastrrCheckout } from '../lib/fastrrCheckout'
+
+const fastrrEnabled = import.meta.env.VITE_FASTRR_CHECKOUT_ENABLED === 'true'
+const fastrrCheckoutOrigin = import.meta.env.VITE_FASTRR_CHECKOUT_ORIGIN
 
 const emptyAddress = {
   firstName: '',
@@ -83,13 +82,9 @@ export default function CheckoutPage({ cartState }) {
     cart,
     subtotal,
     total,
-    couponCode,
-    discountAmount,
     loading: cartLoading,
     error: cartError,
     refresh,
-    applyCoupon,
-    removeCoupon,
     guestMigrationPending,
     guestMigrationError,
   } = cartState
@@ -113,11 +108,16 @@ export default function CheckoutPage({ cartState }) {
   const [quoteError, setQuoteError] = useState('')
   const [quoteRefreshNonce, setQuoteRefreshNonce] = useState(0)
   const [activeReservation, setActiveReservation] = useState(null)
-  const [directCouponCode, setDirectCouponCode] = useState('')
   const checkoutAttempt = useRef(null)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const fastrrRequest = useRef(null)
+  const [fastrrNotice, setFastrrNotice] = useState('')
+  useEffect(() => () => {
+    fastrrRequest.current?.abort()
+    fastrrRequest.current = null
+  }, [])
   const [profileStatus, setProfileStatus] = useState(hasSession ? 'loading' : 'signed-out')
 
   useEffect(() => {
@@ -127,17 +127,6 @@ export default function CheckoutPage({ cartState }) {
     } catch { /* route state remains usable for this navigation */ }
   }, [isBuyNowRoute, location.state])
 
-  // Coupon & offers states
-  const [coupons, setCoupons] = useState([])
-  const [offersPage, setOffersPage] = useState(1)
-  const [offersPages, setOffersPages] = useState(1)
-  const [offersLoading, setOffersLoading] = useState(true)
-  const [offersError, setOffersError] = useState('')
-  const [offersRetry, setOffersRetry] = useState(0)
-  const [couponInput, setCouponInput] = useState('')
-  const [applyingCoupon, setApplyingCoupon] = useState(false)
-  const [couponError, setCouponError] = useState('')
-  const [showOffersDropdown, setShowOffersDropdown] = useState(false)
 
   const checkoutItems = useMemo(() => {
     if (!isBuyNow) return cart
@@ -182,7 +171,6 @@ export default function CheckoutPage({ cartState }) {
   )
   const cartSelection = JSON.stringify(items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })))
   const checkoutMode = isBuyNow ? 'BUY_NOW' : 'CART'
-  const checkoutCouponCode = isBuyNow ? directCouponCode : couponCode
   const needsCheckoutQuote = isBuyNow || (items.length === 1 && items[0].quantity === 1)
 
   useEffect(() => {
@@ -219,7 +207,6 @@ export default function CheckoutPage({ cartState }) {
   const quoteRequestFingerprint = JSON.stringify({
     items: items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
     shippingAddress: directShippingAddress,
-    couponCode: checkoutCouponCode,
     checkoutMode,
     paymentType: paymentMethod,
     advancePercentage: paymentMethod === 'PARTIAL' ? minimumAdvance : null,
@@ -237,9 +224,7 @@ export default function CheckoutPage({ cartState }) {
     && checkoutQuote.paymentType === paymentMethod
     && (new Date(checkoutQuote.expiresAt).getTime() > Date.now() || reservationKeepsQuoteUsable))
   const quotedPricing = needsCheckoutQuote && quoteReady ? checkoutQuote?.pricing : null
-  const activeCouponCode = quotedPricing ? checkoutQuote.couponCode : checkoutCouponCode
   const displaySubtotal = Number(quotedPricing?.subtotal ?? (isBuyNow ? 0 : subtotal))
-  const displayDiscount = Number(quotedPricing?.discountAmount ?? (isBuyNow ? 0 : discountAmount))
   const displayTotal = Number(quotedPricing?.total ?? (isBuyNow ? 0 : total))
   const displayDeliveryCharge = Number(quotedPricing?.deliveryCharges ?? 0)
   const displayCodCharge = Number(quotedPricing?.codCharges ?? 0)
@@ -250,8 +235,8 @@ export default function CheckoutPage({ cartState }) {
       const price = Number(item.price || 0)
       return sum + (mrp > price ? (mrp - price) * item.quantity : 0)
     }, 0)
-    return catalogSavings + (Number(isBuyNow ? displayDiscount : discountAmount) || 0)
-  }, [checkoutItems, discountAmount, displayDiscount, isBuyNow, cartState?.totalSavings])
+    return catalogSavings
+  }, [checkoutItems, isBuyNow, cartState?.totalSavings])
 
   useEffect(() => {
     if (!needsCheckoutQuote || !checkoutQuote?.quoteId || quoteFingerprint !== quoteRequestFingerprint || reservationKeepsQuoteUsable) return undefined
@@ -304,7 +289,6 @@ export default function CheckoutPage({ cartState }) {
         const response = await customerApi.createCheckoutQuote({
           items: items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
           shippingAddress: directShippingAddress,
-          couponCode: checkoutCouponCode,
           ...(!isBuyNow || directPaymentOptionsReady ? { paymentType: paymentMethod } : {}),
           ...((!isBuyNow || directPaymentOptionsReady) && paymentMethod === 'PARTIAL' && minimumAdvance != null ? { advancePercentage: minimumAdvance } : {}),
           checkoutMode,
@@ -338,29 +322,8 @@ export default function CheckoutPage({ cartState }) {
       }
     }, 350)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [cartPaymentReady, checkoutCouponCode, checkoutMode, directPaymentOptionsReady, directSelectionKey, directShippingAddress, hasMissingIdentifiers, hasSession, isBuyNow, items, minimumAdvance, needsCheckoutQuote, paymentMethod, quoteRefreshNonce, quoteRequestFingerprint])
+  }, [cartPaymentReady, checkoutMode, directPaymentOptionsReady, directSelectionKey, directShippingAddress, hasMissingIdentifiers, hasSession, isBuyNow, items, minimumAdvance, needsCheckoutQuote, paymentMethod, quoteRefreshNonce, quoteRequestFingerprint])
 
-  // Fetch available coupons
-  useEffect(() => {
-    let active = true
-    setOffersLoading(true)
-    setOffersError('')
-    storefrontApi
-      .getCoupons({ status: 'active', page: offersPage, limit: 10 })
-      .then((res) => {
-        if (!active) return
-        const now = Date.now()
-        setCoupons(res.coupons.filter((coupon) =>
-          coupon.status === 'active' && new Date(coupon.startDate).getTime() <= now
-          && (!coupon.endDate || new Date(coupon.endDate).getTime() >= now)))
-        setOffersPages(Math.max(1, Number(res.pages) || 1))
-      })
-      .catch(() => { if (active) setOffersError('Available offers could not be loaded.') })
-      .finally(() => { if (active) setOffersLoading(false) })
-    return () => {
-      active = false
-    }
-  }, [offersPage, offersRetry])
 
   useEffect(() => {
     if (!hasSession) return
@@ -429,58 +392,10 @@ export default function CheckoutPage({ cartState }) {
     }))
   }
 
-  async function handleApplyCoupon(couponCodeToApply) {
-    const couponCode = (couponCodeToApply || couponInput).trim().toUpperCase()
-    if (!couponCode) {
-      setCouponError('Please enter a coupon code.')
-      return
-    }
-    if (!hasSession) {
-      setCouponError('Please sign in with your mobile number to apply coupons to your order.')
-      return
-    }
-    setCouponError('')
-    setApplyingCoupon(true)
-    try {
-      if (isBuyNow) {
-        setDirectCouponCode(couponCode)
-        setCouponInput('')
-        setCouponError('')
-        setShowOffersDropdown(false)
-        return
-      }
-      const success = await applyCoupon(couponCode)
-      if (success) {
-        setCouponInput('')
-        setShowOffersDropdown(false)
-      }
-    } catch (err) {
-      setCouponError(err.message || 'Could not apply coupon.')
-    } finally {
-      setApplyingCoupon(false)
-    }
-  }
-
-  async function handleRemoveCoupon() {
-    setCouponError('')
-    setApplyingCoupon(true)
-    try {
-      if (isBuyNow) {
-        setDirectCouponCode('')
-        setCouponInput('')
-        setCouponError('')
-      } else {
-        await removeCoupon()
-      }
-    } catch (err) {
-      setCouponError(err.message || 'Could not remove coupon.')
-    } finally {
-      setApplyingCoupon(false)
-    }
-  }
 
   async function submit(event) {
     event.preventDefault()
+    if (fastrrRequest.current) return
     setError('')
     if (!isBuyNow && guestMigrationPending) {
       setError('Your guest cart is still syncing. Return to the cart and retry the sync before continuing.')
@@ -552,7 +467,7 @@ export default function CheckoutPage({ cartState }) {
       setError('The selected payment method is unavailable for this order.')
       return
     }
-    const checkout = checkoutOrderPayload({ items, shippingAddress, couponCode: checkoutCouponCode, note: note.trim(),
+    const checkout = checkoutOrderPayload({ items, shippingAddress, note: note.trim(),
       paymentType: paymentMethod, checkoutMode, quoteId: needsCheckoutQuote ? checkoutQuote.quoteId : undefined })
     if (paymentMethod === 'PARTIAL' && minimumAdvance != null) checkout.advancePercentage = minimumAdvance
     const fingerprint = JSON.stringify(checkout)
@@ -564,6 +479,59 @@ export default function CheckoutPage({ cartState }) {
     }
     const attempt = checkoutAttempt.current
     checkout.idempotencyKey = attempt.key
+    if (fastrrEnabled) {
+      const originalSession = getCustomerSession()
+      const customerId = originalSession?.customer?._id || originalSession?.customer?.id
+      const request = new AbortController()
+      fastrrRequest.current = request
+      setSubmitting(true)
+      setFastrrNotice('')
+      try {
+        let quoteId = checkout.quoteId
+        if (!quoteId) {
+          const quote = await customerApi.createCheckoutQuote({
+            checkoutMode: checkout.checkoutMode,
+            items: checkout.items,
+            shippingAddress: checkout.shippingAddress,
+            paymentType: checkout.paymentType,
+            advancePercentage: checkout.advancePercentage,
+          })
+          quoteId = quote?.data?.quoteId
+          if (!quoteId) throw new Error('Checkout quote missing')
+        }
+        if (fastrrRequest.current !== request) return
+        const response = await customerApi.createFastrrSession(quoteId)
+        if (fastrrRequest.current !== request) return
+        const session = getCustomerSession()
+        const sameCustomer = customerId && customerId === (session?.customer?._id || session?.customer?.id)
+        if (!session?.token || (session.token !== originalSession?.token && !sameCustomer)) {
+          throw new Error('Customer session changed')
+        }
+        const token = response?.data?.token
+        if (typeof token === 'string' && token.trim()) {
+          const result = await openFastrrCheckout(token, request.signal)
+          if (result === 'returned' && fastrrRequest.current === request) {
+            setFastrrNotice('Checkout closed. Your order has not been verified here. If you paid, check the payment status before retrying.')
+          }
+          return
+        }
+        const origin = new URL(fastrrCheckoutOrigin)
+        const url = new URL(response?.data?.checkoutUrl)
+        if (origin.protocol !== 'https:' || origin.href !== `${origin.origin}/`
+          || url.protocol !== 'https:' || url.origin !== origin.origin || url.username || url.password) {
+          throw new Error('Invalid checkout URL')
+        }
+        window.location.assign(url.href)
+      } catch {
+        if (fastrrRequest.current === request) setError('Could not open Fastrr checkout. Please try again.')
+      } finally {
+        if (fastrrRequest.current === request) {
+          fastrrRequest.current = null
+          setSubmitting(false)
+        }
+      }
+      return
+    }
     setSubmitting(true)
     try {
       if (paymentMethod !== 'COD' && !attempt.payment) {
@@ -679,7 +647,7 @@ export default function CheckoutPage({ cartState }) {
                   <div>
                     <p className="font-bold text-amber-950 text-sm">Have a registered mobile number?</p>
                     <p className="text-amber-800 mt-0.5">
-                      Sign in to auto-fill saved addresses and apply coupons to your order.
+                      Sign in to auto-fill saved addresses.
                     </p>
                   </div>
                 </div>
@@ -832,6 +800,7 @@ export default function CheckoutPage({ cartState }) {
               </div>
             )}
 
+            {fastrrNotice && <p role="status" className="text-sm text-[#31583d]">{fastrrNotice}</p>}
             <Button
               type="submit"
               disabled={submitting || (!isBuyNow && cartLoading) || (!isBuyNow && guestMigrationPending) || profileStatus !== 'complete' || !checkoutItems.length || hasMissingIdentifiers || cartHasUnavailableItems || (needsCheckoutQuote && (!quoteReady || quotePending))}
@@ -839,17 +808,17 @@ export default function CheckoutPage({ cartState }) {
             >
               {submitting ? (
                 <>
-                  <LoaderCircle className="animate-spin" size={18} /> Processing order…
+                  <LoaderCircle className="animate-spin" size={18} /> {fastrrEnabled ? 'Opening checkout…' : 'Processing order…'}
                 </>
               ) : (
                 <>
-                  {`${isBuyNow ? 'Buy now' : 'Place order'} ${paymentMethod === 'COD' ? '(Cash on Delivery)' : 'now'}`} <CheckCircle2 size={18} />
+                  {fastrrEnabled ? 'Continue to Fastrr checkout' : `${isBuyNow ? 'Buy now' : 'Place order'} ${paymentMethod === 'COD' ? '(Cash on Delivery)' : 'now'}`} <CheckCircle2 size={18} />
                 </>
               )}
             </Button>
           </form>
 
-          {/* Right Column: Order Summary & Coupon Offers */}
+          {/* Right Column: Order Summary */}
           <aside className="min-w-0 h-fit space-y-5 rounded-2xl border border-[#e7e9df] bg-white p-5 sm:p-6 shadow-sm">
             <h2 className="flex items-center gap-2 text-[length:var(--type-title-lg)] leading-[var(--type-title-lg-lh)] font-bold text-[var(--color-brand-ink)]">
               <ShoppingBag size={20} /> Order & Payment Summary
@@ -877,153 +846,6 @@ export default function CheckoutPage({ cartState }) {
               ))}
             </div>
 
-            {/* Coupons & Offers Section */}
-            <div className="border-t border-[#f0f2eb] pt-4">
-              {activeCouponCode ? (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                        <CheckCircle2 size={16} />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-sm font-bold tracking-wider text-emerald-900">
-                            {activeCouponCode}
-                          </span>
-                          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
-                            APPLIED
-                          </span>
-                        </div>
-                        <p className="text-xs text-emerald-700">
-                          You saved {formatPrice(displayDiscount)} on this order!
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={applyingCoupon}
-                      onClick={handleRemoveCoupon}
-                      className="text-xs font-semibold text-red-600 hover:text-red-800 transition-colors"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-[#e7e9df] bg-[#fafbf9] p-3.5">
-                  <label
-                    htmlFor="checkout-coupon"
-                    className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-brand-ink)]"
-                  >
-                    <Tag size={13} /> Apply Coupon
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      id="checkout-coupon"
-                      type="text"
-                      value={couponInput}
-                      onChange={(e) => setCouponInput(e.target.value.toUpperCase().trim())}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          handleApplyCoupon()
-                        }
-                      }}
-                      placeholder="Enter coupon code"
-                      maxLength={30}
-                      className="min-w-0 flex-1 rounded-lg border border-[#d8ded4] bg-white px-3 py-2 text-base sm:text-xs font-bold tracking-wider uppercase text-[var(--color-brand-ink)] placeholder:normal-case placeholder:font-normal placeholder:tracking-normal placeholder:text-[#94a3b8] focus:border-[var(--color-brand-ink)] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      disabled={applyingCoupon || !couponInput.trim()}
-                      onClick={() => handleApplyCoupon()}
-                      className="rounded-lg bg-[var(--color-btn-dark)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-btn-primary-hover)] disabled:opacity-50"
-                    >
-                      {applyingCoupon ? 'Applying…' : 'Apply'}
-                    </button>
-                  </div>
-
-                  {couponError && (
-                    <p className="mt-2 text-xs text-red-600" role="alert">
-                      {couponError}
-                    </p>
-                  )}
-
-                  {/* Dropdown to View All Available Offers */}
-                  {offersLoading && <p role="status">Loading available offers…</p>}
-                  {offersError && <div><p role="alert">{offersError}</p><button className="underline" type="button" onClick={() => setOffersRetry((value) => value + 1)}>Retry offers</button></div>}
-                  {!offersLoading && !offersError && coupons.length === 0 && <p>No public offers are available right now.</p>}
-                  {!offersLoading && !offersError && offersPages > 1 && <nav className="flex items-center gap-3 text-sm" aria-label="Offer pages">
-                    <button type="button" disabled={offersPage === 1} onClick={() => setOffersPage((value) => value - 1)}>Previous</button>
-                    <span>Page {offersPage} of {offersPages}</span>
-                    <button type="button" disabled={offersPage >= offersPages} onClick={() => setOffersPage((value) => value + 1)}>Next</button>
-                  </nav>}
-                  {!offersLoading && !offersError && coupons.length > 0 && (
-                    <div className="mt-3 border-t border-[#e8ece3] pt-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setShowOffersDropdown(!showOffersDropdown)}
-                        className="flex w-full items-center justify-between text-xs font-semibold text-[var(--color-brand-ink)] transition-colors hover:text-[#2b533d]"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <Percent size={13} className="text-[var(--color-brand-ink)]" />
-                          View available offers ({coupons.length})
-                        </span>
-                        {showOffersDropdown ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                      </button>
-
-                      {showOffersDropdown && (
-                        <div className="mt-2.5 space-y-2 max-h-60 overflow-y-auto pr-1">
-                          {coupons.map((c) => {
-                            const minReq = Number(c.minimumPurchase || 0)
-                            const meetsMin = displaySubtotal >= minReq
-                            return (
-                              <div
-                                key={c._id || c.code}
-                                className="flex items-start justify-between gap-3 rounded-lg border border-dashed border-[var(--color-brand-ink)]/30 bg-white p-2.5 transition-colors hover:bg-[#f6f8f4]"
-                              >
-                                <div>
-                                  <div className="flex items-center gap-2">
-                                    <span className="rounded bg-[#eef1e8] px-2 py-0.5 font-mono text-xs font-bold text-[var(--color-brand-ink)]">
-                                      {c.code}
-                                    </span>
-                                    <span className="text-xs font-bold text-[var(--color-brand-ink)]">
-                                      {String(c.valueType || '').toLowerCase() === 'percentage'
-                                        ? `${c.value}% OFF`
-                                        : `₹${c.value} OFF`}
-                                    </span>
-                                  </div>
-                                  <p className="mt-1 text-[11px] text-[#4b5c56]">
-                                    {minReq > 0
-                                      ? `Valid on orders above ₹${minReq.toLocaleString('en-IN')}`
-                                      : 'No minimum order required'}
-                                  </p>
-                                  {!meetsMin && (
-                                    <p className="mt-0.5 text-[11px] font-medium text-amber-700">
-                                      Add ₹{(minReq - displaySubtotal).toLocaleString('en-IN')} more to unlock
-                                    </p>
-                                  )}
-                                </div>
-
-                                <button
-                                  type="button"
-                                  disabled={applyingCoupon || !meetsMin}
-                                  onClick={() => handleApplyCoupon(c.code)}
-                                  className="shrink-0 rounded-md bg-[var(--color-btn-dark)] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[var(--color-btn-primary-hover)] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
-                                >
-                                  {applyingCoupon ? '…' : 'APPLY'}
-                                </button>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
 
             {/* Price & Payment Breakdown */}
             <div className="space-y-2 border-t border-[#f0f2eb] pt-4 text-sm">
@@ -1031,17 +853,9 @@ export default function CheckoutPage({ cartState }) {
                 <span>Items Subtotal</span>
                 <span className="font-medium text-[var(--color-brand-ink)]">{cartHasUnavailableItems ? 'Unavailable' : quotePending && isBuyNow ? 'Confirming…' : formatPrice(displaySubtotal)}</span>
               </div>
-              {displayDiscount > 0 && (
-                <div className="flex justify-between text-emerald-700">
-                  <span className="flex items-center gap-1 font-medium">
-                    Coupon Discount (<span className="font-mono-md">{activeCouponCode}</span>)
-                  </span>
-                  <span className="font-semibold">−{formatPrice(displayDiscount)}</span>
-                </div>
-              )}
               <div className="flex justify-between text-[#4b5c56]">
-                <span>Delivery Charges</span>
-                <span className={`font-semibold ${displayDeliveryCharge === 0 ? 'text-emerald-700' : 'text-[var(--color-brand-ink)]'}`}>{needsCheckoutQuote && !quoteReady ? 'Awaiting quote' : formatPrice(displayDeliveryCharge)}</span>
+                <span>Shipping &amp; Delivery</span>
+                <span className={`font-semibold ${displayDeliveryCharge === 0 ? 'text-emerald-700' : 'text-[var(--color-brand-ink)]'}`}>{needsCheckoutQuote && !quoteReady ? 'Awaiting quote' : displayDeliveryCharge === 0 ? 'Free' : formatPrice(displayDeliveryCharge)}</span>
               </div>
               {displayCodCharge > 0 && paymentMethod === 'COD' && (
                 <div className="flex justify-between text-[#4b5c56]">

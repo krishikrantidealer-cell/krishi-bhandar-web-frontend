@@ -89,8 +89,6 @@ export default function useCart(onAdd, products = []) {
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [couponCode, setCouponCode] = useState('')
-  const [discountAmount, setDiscountAmount] = useState(0)
   const [serverTotal, setServerTotal] = useState(null)
   const [serverSubtotal, setServerSubtotal] = useState(null)
   const [guestMigrationPending, setGuestMigrationPending] = useState(false)
@@ -120,7 +118,7 @@ export default function useCart(onAdd, products = []) {
   const count = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart])
   const guestSubtotal = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.quantity, 0), [cart])
   const subtotal = ownerMatches ? serverSubtotal ?? guestSubtotal : 0
-  const total = ownerMatches ? serverTotal ?? Math.max(0, subtotal - discountAmount) : 0
+  const total = ownerMatches ? serverTotal ?? subtotal : 0
   const totalSavings = useMemo(() => {
     const catalogSavings = cart.reduce((sum, item) => {
       if (item.inStock === false) return sum
@@ -128,8 +126,8 @@ export default function useCart(onAdd, products = []) {
       const price = Number(item.price || 0)
       return sum + (mrp > price ? (mrp - price) * item.quantity : 0)
     }, 0)
-    return catalogSavings + (Number(discountAmount) || 0)
-  }, [cart, discountAmount])
+    return catalogSavings
+  }, [cart])
 
   const refresh = useCallback(async () => {
     if (!owner) {
@@ -142,8 +140,6 @@ export default function useCart(onAdd, products = []) {
       const next = getCartFromResponse(await customerApi.getCart(), productsRef.current)
       if (cartOwner() !== owner) return
       setCart(next.items)
-      setCouponCode(next.couponCode)
-      setDiscountAmount(next.discountAmount)
       setServerTotal(next.total)
       setServerSubtotal(next.subtotal)
     } catch (requestError) {
@@ -160,8 +156,6 @@ export default function useCart(onAdd, products = []) {
     migrationInFlight.current = true
     setGuestMigrationPending(true)
     setGuestMigrationError('')
-    setCouponCode('')
-    setDiscountAmount(0)
     setLoading(true)
     try {
       const items = guestItems.map((item) => {
@@ -182,8 +176,6 @@ export default function useCart(onAdd, products = []) {
       }
       clearGuestMigrationKey()
       setCart(next.items)
-      setCouponCode(next.couponCode)
-      setDiscountAmount(next.discountAmount)
       setServerTotal(next.total)
       setServerSubtotal(next.subtotal)
       setGuestMigrationPending(false)
@@ -192,8 +184,6 @@ export default function useCart(onAdd, products = []) {
     } catch (requestError) {
       if (cartOwner() !== startingOwner) return false
       setCart(guestItems)
-      setCouponCode('')
-      setDiscountAmount(0)
       setServerTotal(null)
       setGuestMigrationError(sanitizeErrorMessage(requestError.message, 'Guest cart could not be merged. Your items remain saved on this device.'))
       setError('Guest cart sync is pending. Retry the sync before checking out.')
@@ -211,16 +201,12 @@ export default function useCart(onAdd, products = []) {
       previousOwner.current = owner
       pendingSingleAddKeys.current.clear()
       setCart([])
-      setCouponCode('')
-      setDiscountAmount(0)
       setServerSubtotal(null)
       setLoading(false)
       setServerTotal(null)
     }
     if (!owner) {
       setCart(loadGuestCart())
-      setCouponCode('')
-      setDiscountAmount(0)
       setServerTotal(null)
       setServerSubtotal(null)
       const retryRequired = hasGuestMigrationKey()
@@ -249,8 +235,6 @@ export default function useCart(onAdd, products = []) {
 
         if (next.items.length > 0 || guestItems.length === 0) {
           setCart(next.items)
-          setCouponCode(next.couponCode)
-          setDiscountAmount(next.discountAmount)
           setServerTotal(next.total)
           setServerSubtotal(next.subtotal)
         } else if (guestItems.length > 0) {
@@ -358,8 +342,6 @@ export default function useCart(onAdd, products = []) {
       if (cartOwner() !== startingOwner) return false
       const next = getCartFromResponse(response, products)
       setCart(next.items)
-      setCouponCode(next.couponCode)
-      setDiscountAmount(next.discountAmount)
       setServerTotal(next.total)
       setServerSubtotal(next.subtotal)
       return true
@@ -374,6 +356,7 @@ export default function useCart(onAdd, products = []) {
   }
 
   async function addMany(selectedItems, idempotencyKey) {
+    const serverWillValidate = Boolean(getCustomerSession()?.token && idempotencyKey && !guestMigrationPending)
     if (guestMigrationPending && !guestMigrationCanEdit) {
       const message = 'Finish syncing your saved guest cart before changing cart items.'
       setError(message)
@@ -399,12 +382,12 @@ export default function useCart(onAdd, products = []) {
         setError(message)
         return { ok: false, canEdit: true, message }
       }
-      if (!Number.isInteger(stock) || stock < 0) {
+      if (!serverWillValidate && (!Number.isInteger(stock) || stock < 0)) {
         const message = 'We could not confirm stock for a selected pack. Refresh the catalog and try again.'
         setError(message)
         return { ok: false, canEdit: true, message }
       }
-      if (stock === 0) {
+      if (!serverWillValidate && stock === 0) {
         const message = 'A selected pack is out of stock. Remove it before adding the other packs.'
         setError(message)
         return { ok: false, canEdit: true, message }
@@ -430,7 +413,7 @@ export default function useCart(onAdd, products = []) {
     for (const entry of grouped.values()) {
       const currentItem = cart.find((item) => sameCartLine(item, entry.product.id, entry.variantId || entry.variantSku, entry.size))
       const nextQuantity = (currentItem?.quantity || 0) + entry.quantity
-      if (nextQuantity > 1000 || nextQuantity > entry.stock) {
+      if (!serverWillValidate && (nextQuantity > 1000 || nextQuantity > entry.stock)) {
         const message = nextQuantity > entry.stock
           ? `Only ${entry.stock} of ${entry.size || 'this pack'} are available.`
           : 'A product pack can have a maximum quantity of 1,000 per cart line.'
@@ -454,7 +437,7 @@ export default function useCart(onAdd, products = []) {
         const response = await customerApi.addCartItemsBulk(normalizedItems, idempotencyKey)
         if (cartOwner() !== startingOwner) return { ok: false, canEdit: false, message: 'The customer session changed.' }
         const next = getCartFromResponse(response, productsRef.current)
-        setCart(next.items); setCouponCode(next.couponCode); setDiscountAmount(next.discountAmount); setServerTotal(next.total); setServerSubtotal(next.subtotal)
+        setCart(next.items); setServerTotal(next.total); setServerSubtotal(next.subtotal)
         setIsOpen(true)
         onAdd?.(selectedItems[0]?.variantProduct)
         return { ok: true }
@@ -592,7 +575,7 @@ export default function useCart(onAdd, products = []) {
       setError('We could not confirm stock for this product pack. Refresh your cart and try again.')
       return
     }
-    if (quantity > 0 && Number.isFinite(availableStock) && availableStock >= 0 && quantity > availableStock) {
+    if (amount > 0 && quantity > 0 && Number.isFinite(availableStock) && availableStock >= 0 && quantity > availableStock) {
       setError(`Only ${availableStock} of this pack are available.`)
       return
     }
@@ -630,38 +613,9 @@ export default function useCart(onAdd, products = []) {
       setGuestMigrationError('')
       customerApi.getCart().then((response) => {
         const next = getCartFromResponse(response, productsRef.current)
-        setCart(next.items); setCouponCode(next.couponCode); setDiscountAmount(next.discountAmount); setServerTotal(next.total); setServerSubtotal(next.subtotal)
+        setCart(next.items); setServerTotal(next.total); setServerSubtotal(next.subtotal)
       }).catch((requestError) => setError(sanitizeErrorMessage(requestError.message, 'Could not load your saved cart.')))
     }
-  }
-
-  async function applyCoupon(couponCode) {
-    if (guestMigrationPending) { setError('Finish syncing your guest cart before applying a coupon.'); return false }
-    if (!getCustomerSession()?.token) { setError('Sign in to apply a coupon to your saved cart.'); return false }
-    if (!couponCode.trim()) { setError('Enter a coupon code.'); return false }
-    if (mutationInFlight.current) return false
-    mutationInFlight.current = true
-    setError('')
-    setLoading(true)
-    const startingOwner = cartOwner()
-    try {
-      const normalizedCouponCode = couponCode.trim().toUpperCase()
-      const coupon = await customerApi.getCouponByCode(normalizedCouponCode)
-      if (cartOwner() !== startingOwner) return false
-      if (coupon?.success === false) throw new Error(coupon.message || 'This coupon is not available.')
-      const response = await customerApi.applyCoupon(normalizedCouponCode)
-      if (cartOwner() !== startingOwner) return false
-      const next = getCartFromResponse(response, products)
-      setCart(next.items); setCouponCode(next.couponCode); setDiscountAmount(next.discountAmount); setServerTotal(next.total); setServerSubtotal(next.subtotal)
-      return true
-    } catch (requestError) { setError(requestError.message || 'Could not apply this coupon.'); return false }
-    finally { mutationInFlight.current = false; setLoading(false) }
-  }
-
-  async function removeCoupon() {
-    if (guestMigrationPending) return
-    if (!getCustomerSession()?.token) return
-    await syncRemote(() => customerApi.removeCoupon())
   }
 
   async function clear() {
@@ -672,8 +626,6 @@ export default function useCart(onAdd, products = []) {
     if (getCustomerSession()?.token) return syncRemote(() => customerApi.clearCart())
     saveGuestCart([])
     setCart([])
-    setCouponCode('')
-    setDiscountAmount(0)
     setServerTotal(null)
   }
 
@@ -683,6 +635,5 @@ export default function useCart(onAdd, products = []) {
   }
 
   return { cart, count, subtotal, total, totalSavings: ownerMatches ? totalSavings : 0,
-    discountAmount: ownerMatches ? discountAmount : 0, couponCode: ownerMatches ? couponCode : '',
-    isRemote, loading, error, setError, refresh, applyCoupon, removeCoupon, clear, isOpen, setIsOpen, add, changeQuantity, guestMigrationPending, guestMigrationCanEdit, guestMigrationError, retryGuestMigration }
+    isRemote, loading, error, setError, refresh, clear, isOpen, setIsOpen, add, changeQuantity, guestMigrationPending, guestMigrationCanEdit, guestMigrationError, retryGuestMigration }
 }

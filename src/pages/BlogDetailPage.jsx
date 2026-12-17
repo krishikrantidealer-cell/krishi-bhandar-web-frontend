@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { formatPrice } from '../features/products/formatPrice'
 import { storefrontApi } from '../lib/storefrontApi'
+import useBlogUpdates from '../features/blogs/useBlogUpdates'
 
 function httpsUrl(value) {
   try {
@@ -77,6 +78,7 @@ function blogDateLabel(blog) {
 }
 
 export default function BlogDetailPage({ products = [], onAddToCart }) {
+  const blogRevision = useBlogUpdates()
   const { slug } = useParams()
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
@@ -99,7 +101,7 @@ export default function BlogDetailPage({ products = [], onAddToCart }) {
       .catch((error) => { if (active) { setPost(null); setBlogError(error.message || 'Could not load this article.') } })
       .finally(() => { if (active) setBlogLoading(false) })
     return () => { active = false }
-  }, [slug])
+  }, [slug, blogRevision])
 
   useEffect(() => {
     if (!post) return

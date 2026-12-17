@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Heart, ImagePlus, ShieldCheck, ShoppingCart, Star, Trash2, Truck, Video, X, ZoomIn } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Heart, ImagePlus, Minus, Plus, ShieldCheck, ShoppingCart, Star, Trash2, Truck, Video, X, ZoomIn } from 'lucide-react'
 import { formatPrice } from '../features/products/formatPrice'
 import ProductCarousel from '../features/products/components/ProductCarousel'
 import { storefrontApi } from '../lib/storefrontApi'
@@ -170,7 +170,7 @@ function RatingBadgeStar({ rating, uniqueId = 'badge' }) {
   )
 }
 
-export default function ProductDetailPage({ products, categories = [], collections = [], wishlist, onToggleWishlist, onAddToCart, onBuyNow }) {
+export default function ProductDetailPage({ products, categories = [], collections = [], cart = [], wishlist, onToggleWishlist, onAddToCart, onChangeQuantity, onBuyNow }) {
   const navigate = useNavigate()
   const { slug } = useParams()
   const location = useLocation()
@@ -192,7 +192,6 @@ export default function ProductDetailPage({ products, categories = [], collectio
   const gallery = product?.imageVariants || []
   const displayImage = gallery.find(image => image.id === selectedImage) || gallery[0]
   const [size, setSize] = useState(product?.size || '')
-  const [quantity, setQuantity] = useState(1)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [descriptionOpen, setDescriptionOpen] = useState(false)
   const [reviews, setReviews] = useState([])
@@ -208,6 +207,11 @@ export default function ProductDetailPage({ products, categories = [], collectio
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false)
   const [reviewError, setReviewError] = useState('')
   const [reviewNotice, setReviewNotice] = useState('')
+  const [reviewEligibility, setReviewEligibility] = useState(null)
+  const [eligibilityRetry, setEligibilityRetry] = useState(0)
+  const customerToken = getCustomerSession()?.token
+  const currentEligibility = reviewEligibility?.productId === product?.apiId && reviewEligibility?.token === customerToken
+    ? reviewEligibility : null
   const [reviewTitle, setReviewTitle] = useState('')
   const [reviewText, setReviewText] = useState('')
   const [reviewRating, setReviewRating] = useState(0)
@@ -233,6 +237,18 @@ export default function ProductDetailPage({ products, categories = [], collectio
   const mrp = selectedVariant?.mrp ?? product?.mrp
   const selectedStock = selectedVariant?.stock ?? product?.stock ?? 0
   const isInStock = selectedVariant ? selectedStock > 0 : product?.inStock !== false
+  const activeVariantKey = String(selectedVariant?.id || selectedVariant?.sku || size || '')
+  const cartLine = useMemo(() => {
+    if (!product || !Array.isArray(cart)) return null
+    return cart.find((item) => {
+      if (String(item.id) !== String(product.id) && String(item.apiId || '') !== String(product.apiId || '')) {
+        return false
+      }
+      const itemKey = String(item.variantId || item.variantSku || item.apiVariantKey || item.size || '')
+      return activeVariantKey ? itemKey === activeVariantKey : item.size === size
+    }) || null
+  }, [cart, product, activeVariantKey, size])
+  const cartQuantity = Number(cartLine?.quantity || 0)
   const relatedProducts = useMemo(() => product?.category
     ? products.filter((item) => item.category === product.category && item.id !== product.id).slice(0, 10)
     : [], [products, product])
@@ -271,6 +287,19 @@ export default function ProductDetailPage({ products, categories = [], collectio
   const averageReviewRating = Number(reviewStats?.averageRating ?? calculatedRating.rating) || 0
   const reviewDistribution = reviewStats?.distribution || {}
   const reviewMediaBytes = reviewImages.reduce((sum, item) => sum + item.file.size, reviewVideo?.file.size || 0)
+
+  useEffect(() => {
+    if (!product?.apiId || !customerToken) return undefined
+    let active = true
+    customerApi.getReviewEligibility(product.apiId)
+      .then((response) => {
+        if (active) setReviewEligibility({ productId: product.apiId, token: customerToken, canSubmit: response.eligibility?.canSubmit === true })
+      })
+      .catch(() => {
+        if (active) setReviewEligibility({ productId: product.apiId, token: customerToken, error: true })
+      })
+    return () => { active = false }
+  }, [product?.apiId, customerToken, reviewsRevision, eligibilityRetry])
 
   useEffect(() => {
     let isCurrent = true
@@ -333,7 +362,7 @@ export default function ProductDetailPage({ products, categories = [], collectio
       .catch((error) => { if (active) setReviewsListError(error.message || 'Could not load reviews.') })
       .finally(() => { if (active) setReviewsLoading(false) })
     return () => { active = false }
-  }, [product?.apiId, reviewPage, reviewRatingFilter, reviewImagesOnly, reviewsRevision])
+  }, [product?.apiId, reviewPage, reviewRatingFilter, reviewImagesOnly, reviewsRevision, customerToken])
 
   useEffect(() => {
     if (!isReviewModalOpen) return undefined
@@ -454,6 +483,75 @@ export default function ProductDetailPage({ products, categories = [], collectio
     selectedVariantSku: selectedVariant?.sku || '',
   }
 
+  function handleDirectAdd() {
+    if (!isInStock) return
+    onAddToCart?.(selectedProduct, size, 1)
+  }
+
+  function handleBuyNow() {
+    if (!isInStock || !selectedVariant?.id || !product?.apiId) return
+    onBuyNow?.({
+      productId: product.apiId,
+      variantId: selectedVariant.id,
+      quantity: cartQuantity > 0 ? cartQuantity : 1,
+      name: product.name,
+      size,
+      price,
+      image: product.image,
+      imageVariants: product.imageVariants,
+      paymentMethod: selectedVariant.paymentMethod,
+      isPrepaidAllowed: selectedVariant.isPrepaidAllowed,
+      isPartialPaymentAllowed: selectedVariant.isPartialPaymentAllowed,
+      minimumPartialPaymentPercentage: selectedVariant.minimumPartialPaymentPercentage,
+    })
+  }
+
+  function renderPurchaseActions() {
+    return (
+      <>
+        {cartQuantity > 0 ? (
+          <div className="detail-cart-stepper" role="group" aria-label="Cart quantity controls">
+            <button
+              type="button"
+              className="detail-cart-step-btn"
+              onClick={() => onChangeQuantity?.(cartLine.id || product.id, size, -1, activeVariantKey)}
+              aria-label={cartQuantity <= 1 ? 'Remove from cart' : 'Decrease quantity'}
+            >
+              {cartQuantity <= 1 ? <Trash2 size={16} /> : <Minus size={16} />}
+            </button>
+            <span className="detail-cart-step-count">{cartQuantity} in cart</span>
+            <button
+              type="button"
+              className="detail-cart-step-btn"
+              disabled={selectedStock > 0 && cartQuantity >= selectedStock}
+              onClick={() => onChangeQuantity?.(cartLine.id || product.id, size, 1, activeVariantKey)}
+              aria-label="Increase quantity"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="detail-add-button"
+            disabled={!isInStock}
+            onClick={handleDirectAdd}
+          >
+            <ShoppingCart size={18} /> {isInStock ? 'Add to cart' : 'Out of stock'}
+          </button>
+        )}
+        <button
+          className="detail-buy-now-button"
+          type="button"
+          disabled={!isInStock || !selectedVariant?.id || !product?.apiId}
+          onClick={handleBuyNow}
+        >
+          {isInStock ? 'Buy it now' : 'Out of stock'}
+        </button>
+      </>
+    )
+  }
+
 
   function revokeReviewPreview(url) {
     if (!url || !reviewPreviewUrls.current.has(url)) return
@@ -559,6 +657,7 @@ export default function ProductDetailPage({ products, categories = [], collectio
         video,
       }
       await customerApi.submitReview(payload)
+      setReviewEligibility({ productId: product.apiId, token: customerToken, canSubmit: false })
       clearReviewMedia()
       setReviewTitle('')
       setReviewText('')
@@ -580,6 +679,10 @@ export default function ProductDetailPage({ products, categories = [], collectio
         }
       }
       setReviewError(error.message || 'Could not submit your review.')
+      if (error.code === 'REVIEW_ALREADY_EXISTS') {
+        setReviewEligibility({ productId: product.apiId, token: customerToken, canSubmit: false })
+        setIsReviewModalOpen(false)
+      }
     } finally {
       setReviewSubmitting(false)
     }
@@ -603,6 +706,14 @@ export default function ProductDetailPage({ products, categories = [], collectio
         <div className="product-detail-layout">
           <div className="product-detail-image-wrapper">
             <div className={`product-detail-image product-${product.tone}`}>
+              <button
+                type="button"
+                className={`detail-wishlist detail-wishlist-overlay ${isSelectedVariantWishlisted ? 'is-wishlisted' : ''}`}
+                onClick={() => onToggleWishlist(selectedWishlistItem)}
+                aria-label={isSelectedVariantWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+              >
+                <Heart size={19} fill={isSelectedVariantWishlisted ? 'currentColor' : 'none'} />
+              </button>
               {calculatedRating && (
                 <a
                   href="#reviews"
@@ -710,23 +821,7 @@ export default function ProductDetailPage({ products, categories = [], collectio
               </div>
             )}
             <div className="detail-buy-row">
-              <label className="quantity-stepper"><span className="sr-only">Quantity</span><button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Decrease quantity">−</button><output>{quantity}</output><button type="button" onClick={() => setQuantity((value) => Math.min(selectedStock || value + 1, value + 1))} disabled={selectedStock > 0 && quantity >= selectedStock} aria-label="Increase quantity">+</button></label>
-              <button className="detail-add-button" disabled={!isInStock} onClick={() => setIsModalOpen(true)}><ShoppingCart size={18} /> {isInStock ? 'Add to cart' : 'Out of stock'}</button>
-              <button className="detail-buy-now-button" type="button" disabled={!isInStock || !selectedVariant?.id || !product?.apiId} onClick={() => onBuyNow?.({
-                productId: product.apiId,
-                variantId: selectedVariant.id,
-                quantity,
-                name: product.name,
-                size,
-                price,
-                image: product.image,
-                imageVariants: product.imageVariants,
-                paymentMethod: selectedVariant.paymentMethod,
-                isPrepaidAllowed: selectedVariant.isPrepaidAllowed,
-                isPartialPaymentAllowed: selectedVariant.isPartialPaymentAllowed,
-                minimumPartialPaymentPercentage: selectedVariant.minimumPartialPaymentPercentage,
-              })}>{isInStock ? 'Buy it now' : 'Out of stock'}</button>
-              <button className={`detail-wishlist ${isSelectedVariantWishlisted ? 'is-wishlisted' : ''}`} onClick={() => onToggleWishlist(selectedWishlistItem)} aria-label="Toggle wishlist"><Heart size={19} fill={isSelectedVariantWishlisted ? 'currentColor' : 'none'} /></button>
+              {renderPurchaseActions()}
             </div>
             <div className="detail-delivery-banner" role="note" aria-label="Delivery information">
               <span className="detail-delivery-icon" aria-hidden="true"><Truck size={21} /></span>
@@ -736,9 +831,9 @@ export default function ProductDetailPage({ products, categories = [], collectio
               </span>
             </div>
             <div className="detail-trust-list">
-              <div><ShieldCheck /><span><b>Quality You Can Trust</b><small>Carefully selected farm essentials</small></span></div>
-              <div><CheckCircle2 /><span><b>Secure Payments</b><small>Protected checkout</small></span></div>
-              <div><Truck /><span><b>{isInStock ? 'In stock, Ready to Ship' : 'Currently Out of Stock'}</b><small>{isInStock ? 'Fast dispatch across India' : 'Check back soon for restock'}</small></span></div>
+              <div><ShieldCheck /><span><b>Quality You Can Trust</b></span></div>
+              <div><CheckCircle2 /><span><b>Secure Payments</b></span></div>
+              <div><Truck /><span><b>{isInStock ? 'In stock, Ready to Ship' : 'Currently Out of Stock'}</b></span></div>
             </div>
           </section>
         </div>
@@ -806,7 +901,20 @@ export default function ProductDetailPage({ products, categories = [], collectio
                 )
               })}
             </div>
-            <button className="review-write-button" type="button" onClick={() => { setReviewError(''); setReviewNotice(''); setIsReviewModalOpen(true) }} disabled={!product.apiId}>Write a Review <ArrowRight size={16} /></button>
+            <button className="review-write-button" type="button"
+              disabled={!product.apiId || Boolean(customerToken && (!currentEligibility || currentEligibility.canSubmit === false))}
+              onClick={() => {
+                if (currentEligibility?.error) {
+                  setReviewEligibility(null)
+                  setEligibilityRetry((value) => value + 1)
+                  return
+                }
+                setReviewError(''); setReviewNotice(''); setIsReviewModalOpen(true)
+              }}>
+              {customerToken && currentEligibility?.canSubmit === false ? 'Already reviewed'
+                : currentEligibility?.error ? 'Retry review check'
+                  : customerToken && !currentEligibility ? 'Checking review…' : 'Write a Review'} <ArrowRight size={16} />
+            </button>
           </div>
 
           {reviewNotice && <p className="review-section-notice" role="status">{reviewNotice}</p>}
@@ -896,6 +1004,7 @@ export default function ProductDetailPage({ products, categories = [], collectio
                 <div className="customer-review-meta">
                   <div className="flex flex-wrap items-center gap-2">
                     <b>{review.name}</b>
+                    {review.isOwnReview && <span className="text-xs font-semibold">Your review</span>}
                     {review.isVerifiedCustomer && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">
                         <CheckCircle2 size={11} /> verified
@@ -1019,11 +1128,12 @@ export default function ProductDetailPage({ products, categories = [], collectio
         )}
 
         <AddToCartModal
+          key={product.id}
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           product={product}
           initialSize={size}
-          initialQuantity={quantity}
+          initialQuantity={1}
           onConfirmAdd={async (items, idempotencyKey) => {
             if (Array.isArray(items)) {
               const result = await onAddToCart(items, idempotencyKey)
@@ -1036,6 +1146,15 @@ export default function ProductDetailPage({ products, categories = [], collectio
             window.dispatchEvent(new CustomEvent('krishi:open-cart'))
           }}
         />
+      </div>
+      <div className="detail-mobile-sticky-bar" aria-label="Quick purchase actions">
+        <div className="detail-mobile-sticky-price">
+          <strong>{formatPrice(price)}</strong>
+          <span>{size}</span>
+        </div>
+        <div className="detail-mobile-sticky-actions">
+          {renderPurchaseActions()}
+        </div>
       </div>
     </main>
   )

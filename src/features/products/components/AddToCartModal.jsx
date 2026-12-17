@@ -51,11 +51,11 @@ export default function AddToCartModal({
   useEffect(() => {
     if (!isOpen) return
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !submitting) onClose()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onClose])
+  }, [isOpen, onClose, submitting])
 
   if (!isOpen || !product) return null
 
@@ -160,7 +160,7 @@ export default function AddToCartModal({
     <div
       className="cart-modal-backdrop"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget && !submitting) onClose()
       }}
       role="dialog"
       aria-modal="true"

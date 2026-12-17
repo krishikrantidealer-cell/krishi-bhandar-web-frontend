@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { User, Smartphone, Lock, ArrowRight, Edit2, Check } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { customerApi } from "../lib/customerApi";
@@ -20,6 +20,31 @@ export default function LoginPage() {
   const navigate = useNavigate();
 
   const otpRefs = [useRef(), useRef(), useRef(), useRef(), useRef(), useRef()];
+
+  useEffect(() => {
+    if (step !== "otp") return undefined;
+    if (typeof window === "undefined" || !("OTPCredential" in window) || !navigator.credentials?.get) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    navigator.credentials
+      .get({
+        otp: { transport: ["sms"] },
+        signal: controller.signal,
+      })
+      .then((credential) => {
+        const digits = String(credential?.code || "").replace(/\D/g, "").slice(0, 6);
+        if (digits.length === 6) {
+          setOtpError(false);
+          setOtp(digits.split(""));
+          otpRefs[5].current?.focus();
+        }
+      })
+      .catch(() => {
+        // Ignore abort or unsupported/timeout errors; manual entry & paste remain active.
+      });
+    return () => controller.abort();
+  }, [step]);
 
   function acceptSession(result) {
     const session = result?.data || result;

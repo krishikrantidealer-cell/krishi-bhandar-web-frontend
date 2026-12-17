@@ -111,7 +111,7 @@ export function getOrdersFromResponse(response) {
   return orders.map(order => getOrderFromResponse({ order })).filter(Boolean)
 }
 
-export function checkoutOrderPayload({ items, shippingAddress, couponCode, note, paymentType, idempotencyKey, checkoutMode = 'CART', quoteId }) {
+export function checkoutOrderPayload({ items, shippingAddress, note, paymentType, idempotencyKey, checkoutMode = 'CART', quoteId }) {
   return {
     paymentType,
     idempotencyKey,
@@ -120,7 +120,6 @@ export function checkoutOrderPayload({ items, shippingAddress, couponCode, note,
     items: items.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })),
     shippingAddress,
     billingAddress: { ...shippingAddress },
-    couponCode,
     note,
   }
 }
@@ -179,9 +178,7 @@ export function getCartFromResponse(response, products = []) {
   return {
     items: normalizedItems,
     customerId: cart.customerId || '',
-    couponCode: cart.couponCode || '',
     subtotal: cart.subtotal === null ? null : amount(cart.subtotal, normalizedItems.reduce((sum, item) => sum + item.price * item.quantity, 0)),
-    discountAmount: amount(cart.discountAmount),
     total: cart.total === null ? null : amount(cart.total, normalizedItems.reduce((sum, item) => sum + item.price * item.quantity, 0)),
   }
 }

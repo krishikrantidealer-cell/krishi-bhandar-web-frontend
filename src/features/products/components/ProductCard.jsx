@@ -144,8 +144,11 @@ export default function ProductCard({ product, index, onAdd, wishlist, onWishlis
         </Link>
         <div className="product-content">
           <span className="product-brand">{product.brand || 'EBS'}</span>
-          {product.category && <Badge variant="category" className="product-category">{product.category.toUpperCase()}</Badge>}
-          <h3>
+          <Badge variant="category" className={`product-category ${product.category ? '' : 'product-category-placeholder'}`}
+            aria-hidden={!product.category || undefined}>
+            {product.category ? product.category.toUpperCase() : '\u00a0'}
+          </Badge>
+          <h3 className="product-card-title">
             <Link
               to={`/products/${product.id}`}
               state={{ from: `${location.pathname}${location.search}${location.hash}` }}
@@ -237,6 +240,7 @@ export default function ProductCard({ product, index, onAdd, wishlist, onWishlis
       </motion.article>
 
       <AddToCartModal
+        key={product.id}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         product={product}

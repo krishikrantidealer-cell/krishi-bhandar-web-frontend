@@ -22,8 +22,7 @@ export default function CategoryPage({ banners = [], collections = [], metadataL
   const bestSellers = canonicalSlug === 'best-sellers'
   const bogoCollection = canonicalSlug === 'buy-1-get-1'
   const collectionRoute = pathname.startsWith('/collections/')
-  const bestSellersCollection = bestSellers && collectionRoute && collections.some((item) => item.slug === canonicalSlug)
-  const skipDetail = bestSellers && !bestSellersCollection
+  const redirectBestSellers = bestSellers && !collectionRoute
   const routeKey = `${pathname}:${canonicalSlug}:${requestedSubcategory || ''}`
   const [detail, setDetail] = useState(null)
   const [detailRetry, setDetailRetry] = useState(0)
@@ -39,7 +38,7 @@ export default function CategoryPage({ banners = [], collections = [], metadataL
   const [pagination, setPagination] = useState(null)
 
   useEffect(() => {
-    if (skipDetail) return
+    if (redirectBestSellers) return
     let active = true
     setDetail(null)
     async function loadDetail() {
@@ -69,7 +68,7 @@ export default function CategoryPage({ banners = [], collections = [], metadataL
     }
     loadDetail()
     return () => { active = false }
-  }, [collectionRoute, canonicalSlug, requestedSubcategory, routeKey, detailRetry, skipDetail, bestSellers])
+  }, [collectionRoute, canonicalSlug, requestedSubcategory, routeKey, detailRetry, redirectBestSellers, bestSellers])
 
   useEffect(() => {
     if (!detailId) return
@@ -102,7 +101,7 @@ export default function CategoryPage({ banners = [], collections = [], metadataL
     return () => { active = false }
   }, [detailType, detailId, bogoCollection, requestedCategory, page, sort, retry])
 
-  if (skipDetail && !metadataLoading) return <Navigate to="/sections/best-sellers" replace />
+  if (redirectBestSellers) return <Navigate to="/collections/best-sellers" replace />
   if (currentDetail?.error) return <main className="section-shell py-16"><p role="alert" className="mb-4">{currentDetail.error}</p><Button variant="outline" size="sm" onClick={() => setDetailRetry((value) => value + 1)}>Try again</Button></main>
   if (!pageData) return <main className="section-shell py-16" role="status">Loading catalogâ€¦</main>
 

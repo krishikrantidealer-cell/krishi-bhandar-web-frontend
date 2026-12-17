@@ -323,10 +323,10 @@ export default function OrderDetailPage() {
               </div>
               {shipments.length > 0 && (
                 <div className="rounded-xl border border-[#eef1e8] bg-[#fafbf9] p-3 text-xs space-y-1.5">
-                  {shipments.map(({ carrier, trackingNumber }) => (
-                    <div key={trackingNumber} className="flex flex-wrap justify-between gap-2">
-                      <span className="font-semibold">{carrier || 'Courier'}</span>
-                      <span>Tracking number: {trackingNumber}</span>
+                  {shipments.map(({ trackingNumber }) => (
+                    <div key={trackingNumber} className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--color-brand-ink)]">Tracking number</span>
+                      <span className="font-mono font-medium text-[#4b5c56]">{trackingNumber}</span>
                     </div>
                   ))}
                 </div>
@@ -474,9 +474,8 @@ export default function OrderDetailPage() {
                           {item.name || item.title || 'Agricultural Product'}
                         </h3>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#4b5c56]">
-                          {item.sku && <span>SKU: <code className="font-mono font-medium">{item.sku}</code></span>}
-                          {item.variantLabel && <span>· Size: {item.variantLabel}</span>}
-                          <span>· Qty: <b>{itemQty}</b></span>
+                          {item.variantLabel && <span>Size: {item.variantLabel}</span>}
+                          <span>{item.variantLabel ? '· ' : ''}Qty: <b>{itemQty}</b></span>
                         </div>
                       </div>
                       <div className="mt-2 flex items-center justify-between text-sm">

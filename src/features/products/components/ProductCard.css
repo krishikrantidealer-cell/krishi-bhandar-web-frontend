@@ -5,6 +5,21 @@
   flex-direction: column;
 }
 
+/* Reserve the same responsive badge and title space on every card. */
+.product-card .product-content .product-category-placeholder {
+  visibility: hidden;
+}
+
+.product-card .product-content > .product-card-title {
+  min-height: 2lh;
+  max-height: 2lh;
+}
+
+.product-strip > .product-card {
+  height: auto;
+  align-self: stretch;
+}
+
 /* 1. Only product visual (image) and product title navigate to individual product */
 a.product-visual {
   display: block;

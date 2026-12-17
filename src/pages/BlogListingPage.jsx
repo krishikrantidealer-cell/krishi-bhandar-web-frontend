@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Clock } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { storefrontApi } from '../lib/storefrontApi'
+import useBlogUpdates from '../features/blogs/useBlogUpdates'
 
 const PAGE_SIZE = 9
 
 export default function BlogListingPage() {
+  const blogRevision = useBlogUpdates()
   const [blogs, setBlogs] = useState([])
   const [categories, setCategories] = useState([])
   const [tags, setTags] = useState([])
@@ -31,7 +33,7 @@ export default function BlogListingPage() {
       setTags(Array.isArray(tagData) ? tagData : [])
     })
     return () => { active = false }
-  }, [retry])
+  }, [retry, blogRevision])
 
   useEffect(() => {
     let active = true
@@ -47,7 +49,7 @@ export default function BlogListingPage() {
       .catch((requestError) => { if (active) { setBlogs([]); setPages(1); setError(requestError.message || 'Could not load published articles.') } })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [page, category, tag, featured, retry])
+  }, [page, category, tag, featured, retry, blogRevision])
 
   const updateFilter = (key) => (event) => {
     const next = new URLSearchParams(params)

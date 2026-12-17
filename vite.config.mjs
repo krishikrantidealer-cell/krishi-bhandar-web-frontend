@@ -12,6 +12,7 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: env.VITE_DEV_API_TARGET || 'http://127.0.0.1:8080',
           changeOrigin: true,
+          ws: true,
         },
       },
     },

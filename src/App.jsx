@@ -8,14 +8,17 @@ import useWishlist from "./features/wishlist/hooks/useWishlist";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, X } from "lucide-react";
-import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { storefrontApi } from "./lib/storefrontApi";
 import { setCategoryLookup } from "./lib/catalogAdapter";
 import { buildCatalogNavigation } from "./lib/catalogNavigation";
 
 const WishlistPage = lazy(() => import("./pages/WishlistPage"));
 const CategoryPage = lazy(() => import("./pages/CategoryPage"));
-const HomeSectionPage = lazy(() => import("./pages/HomeSectionPage"));
+function LegacySectionRedirect() {
+  const { sectionKey } = useParams();
+  return <Navigate to={`/collections/${encodeURIComponent(sectionKey)}`} replace />;
+}
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage"));
 const BlogDetailPage = lazy(() => import("./pages/BlogDetailPage"));
@@ -142,12 +145,8 @@ function App() {
     add: addToCart,
     changeQuantity,
     subtotal: cartSubtotal,
-    discountAmount: cartDiscount,
-    couponCode: cartCoupon,
     loading: cartLoading,
     error: cartError,
-    applyCoupon,
-    removeCoupon,
     clear: clearCart,
     guestMigrationPending,
     guestMigrationCanEdit,
@@ -438,11 +437,7 @@ function App() {
             />
           }
         />
-        <Route path="/sections/:sectionKey" element={
-          <HomeSectionPage products={products} catalogLoading={catalogLoading}
-            catalogError={catalogError} ProductCard={ProductCard} wishlist={wishlist}
-            onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />
-        } />
+        <Route path="/sections/:sectionKey" element={<LegacySectionRedirect />} />
         <Route
           path="/collections/:slug"
           element={
@@ -480,7 +475,7 @@ function App() {
           }
         />
         <Route path="/wishlist" element={<WishlistPage state={wishlistState} onAddToCart={addToCart} cartLoading={cartLoading} />} />
-          <Route path="/products/:slug" element={<ProductDetailPage key={location.pathname} products={products} categories={categories} collections={collections} wishlist={wishlist} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} onBuyNow={(buyNowItem) => navigate('/checkout?mode=buy-now', { state: { buyNowItem } })} />} />
+          <Route path="/products/:slug" element={<ProductDetailPage key={location.pathname} products={products} categories={categories} collections={collections} cart={cart} wishlist={wishlist} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} onChangeQuantity={changeQuantity} onBuyNow={(buyNowItem) => navigate('/checkout?mode=buy-now', { state: { buyNowItem } })} />} />
         <Route path="/search" element={<SearchPage products={products} wishlist={wishlist} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />} />
         <Route path="/technical-search" element={<SearchPage products={products} wishlist={wishlist} onToggleWishlist={toggleWishlist} onAddToCart={addToCart} />} />
         <Route path="/blogs" element={<BlogListingPage />} />
@@ -517,8 +512,6 @@ function App() {
             subtotal={cartSubtotal}
             total={cartTotal}
             totalSavings={cartTotalSavings}
-            discountAmount={cartDiscount}
-            couponCode={cartCoupon}
             error={cartError}
             loading={cartLoading}
             guestMigrationPending={guestMigrationPending}
@@ -529,8 +522,6 @@ function App() {
             onClose={() => setCartOpen(false)}
             onQuantity={changeQuantity}
             onClear={clearCart}
-            onApplyCoupon={applyCoupon}
-            onRemoveCoupon={removeCoupon}
             onCheckout={() => { setCartOpen(false); navigate('/checkout') }}
           />
         )}
