@@ -340,7 +340,7 @@ export default function LoginPage() {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     pattern="[0-9]*"
-                    maxLength={6}
+                    autoFocus
                     aria-label="Enter 6-digit verification code"
                     aria-invalid={otpError}
                     value={otpValue}
@@ -348,7 +348,7 @@ export default function LoginPage() {
                     onInput={(e) => applyOtpDigits(e.currentTarget.value)}
                     onFocus={() => setOtpFocused(true)}
                     onBlur={() => setOtpFocused(false)}
-                    className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
+                    className="absolute inset-0 z-10 h-full w-full cursor-text border-0 bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent"
                   />
                   {otp.map((digit, index) => {
                     const activeSlot = otpFocused && Math.min(otpValue.length, 5) === index;
