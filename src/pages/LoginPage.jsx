@@ -10,6 +10,8 @@ export default function LoginPage() {
   const recoveryEnabled = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_CUSTOMER_PASSWORD_RESET === "true";
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const [otpAttempt, setOtpAttempt] = useState(0);
+  const [otpFocused, setOtpFocused] = useState(false);
   const [phoneError, setPhoneError] = useState(false);
   const [otpError, setOtpError] = useState(false);
   const [requestError, setRequestError] = useState("");
@@ -19,10 +21,18 @@ export default function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const otpRefs = [useRef(), useRef(), useRef(), useRef(), useRef(), useRef()];
+  const otpInputRef = useRef(null);
+  const otpValue = otp.join("");
+
+  function applyOtpDigits(raw) {
+    const digits = String(raw || "").replace(/\D/g, "").slice(0, 6);
+    setOtpError(false);
+    setOtp(Array.from({ length: 6 }, (_, i) => digits[i] || ""));
+  }
 
   useEffect(() => {
     if (step !== "otp") return undefined;
+    otpInputRef.current?.focus();
     if (typeof window === "undefined" || !("OTPCredential" in window) || !navigator.credentials?.get) {
       return undefined;
     }
@@ -35,16 +45,14 @@ export default function LoginPage() {
       .then((credential) => {
         const digits = String(credential?.code || "").replace(/\D/g, "").slice(0, 6);
         if (digits.length === 6) {
-          setOtpError(false);
-          setOtp(digits.split(""));
-          otpRefs[5].current?.focus();
+          applyOtpDigits(digits);
         }
       })
       .catch(() => {
         // Ignore abort or unsupported/timeout errors; manual entry & paste remain active.
       });
     return () => controller.abort();
-  }, [step]);
+  }, [step, otpAttempt]);
 
   function acceptSession(result) {
     const session = result?.data || result;
@@ -98,6 +106,7 @@ export default function LoginPage() {
       setPhone(cleanPhone);
       setOtp(["", "", "", "", "", ""]);
       setOtpError(false);
+      setOtpAttempt((n) => n + 1);
       setStep("otp");
     } catch (error) {
       setRequestError(error.message || "Could not send the OTP. Please try again.");
@@ -116,42 +125,6 @@ export default function LoginPage() {
     }
     setPhoneError(false);
     await requestOtp(cleanPhone);
-  };
-
-  const handleOtpChange = (index, value) => {
-    setOtpError(false);
-
-    if (value.length > 1) {
-      // Handle paste
-      const pasted = value.replace(/\D/g, "").slice(0, 6);
-      if (pasted) {
-        const newOtp = [...otp];
-        for (let i = 0; i < pasted.length; i++) {
-          if (index + i >= newOtp.length) break;
-          newOtp[index + i] = pasted[i];
-        }
-        setOtp(newOtp);
-        // focus last filled or next empty
-        const nextIndex = Math.min(index + pasted.length, 5);
-        otpRefs[nextIndex].current?.focus();
-      }
-      return;
-    }
-
-    const digit = value.replace(/\D/g, "");
-    const newOtp = [...otp];
-    newOtp[index] = digit;
-    setOtp(newOtp);
-
-    if (digit && index < 5) {
-      otpRefs[index + 1].current?.focus();
-    }
-  };
-
-  const handleOtpKeyDown = (index, e) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
-      otpRefs[index - 1].current?.focus();
-    }
   };
 
   const handleOtpSubmit = async (e) => {
@@ -352,31 +325,49 @@ export default function LoginPage() {
               </div>
 
               <div className="mb-6">
-                <label className="mb-3 block text-[14px] font-bold text-[var(--color-brand-heading)]">
+                <label htmlFor="otp-code" className="mb-3 block text-[14px] font-bold text-[var(--color-brand-heading)]">
                   Verification code
                 </label>
-                <div className="flex w-full justify-between gap-1 sm:gap-2">
-                  {otp.map((digit, index) => (
-                    <input
-                      key={index}
-                      ref={otpRefs[index]}
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete={index === 0 ? "one-time-code" : "off"}
-                      pattern="[0-9]*"
-                      maxLength={6} // allow paste
-                      aria-label={`OTP digit ${index + 1}`}
-                      aria-invalid={otpError}
-                      className={`h-[clamp(44px,14vw,56px)] w-[clamp(28px,10.5vw,50px)] shrink rounded-lg border bg-white text-center text-xl font-bold text-[var(--color-brand-heading)] !outline-none focus-visible:ring-1 sm:h-[60px] sm:w-[56px] sm:shrink-0 ${
-                        otpError
-                          ? "border-red-400 focus:border-red-400 focus-visible:ring-red-400"
-                          : "border-[var(--color-brand-border)] focus:border-[var(--color-brand-forest)] focus-visible:ring-[var(--color-brand-forest)]"
-                      }`}
-                      value={digit}
-                      onChange={(e) => handleOtpChange(index, e.target.value)}
-                      onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                    />
-                  ))}
+                <div
+                  className="relative flex w-full justify-between gap-1 sm:gap-2"
+                  onClick={() => otpInputRef.current?.focus()}
+                >
+                  <input
+                    id="otp-code"
+                    name="otp"
+                    ref={otpInputRef}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]*"
+                    maxLength={6}
+                    aria-label="Enter 6-digit verification code"
+                    aria-invalid={otpError}
+                    value={otpValue}
+                    onChange={(e) => applyOtpDigits(e.target.value)}
+                    onInput={(e) => applyOtpDigits(e.currentTarget.value)}
+                    onFocus={() => setOtpFocused(true)}
+                    onBlur={() => setOtpFocused(false)}
+                    className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
+                  />
+                  {otp.map((digit, index) => {
+                    const activeSlot = otpFocused && Math.min(otpValue.length, 5) === index;
+                    return (
+                      <div
+                        key={index}
+                        aria-hidden="true"
+                        className={`flex h-[clamp(44px,14vw,56px)] w-[clamp(28px,10.5vw,50px)] shrink items-center justify-center rounded-lg border bg-white text-center text-xl font-bold text-[var(--color-brand-heading)] sm:h-[60px] sm:w-[56px] sm:shrink-0 ${
+                          otpError
+                            ? "border-red-400 ring-1 ring-red-400"
+                            : activeSlot
+                              ? "border-[var(--color-brand-forest)] ring-1 ring-[var(--color-brand-forest)]"
+                              : "border-[var(--color-brand-border)]"
+                        }`}
+                      >
+                        {digit}
+                      </div>
+                    );
+                  })}
                 </div>
                 {otpError && (
                   <p className="mt-3 text-[13px] text-red-500">
